@@ -33,6 +33,14 @@ button{font:inherit;cursor:pointer;color:inherit}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
+/* Announcement */
+.announce{position:relative;z-index:41;background:linear-gradient(90deg,#7b4fd6,#1f7ae0,#7b4fd6);background-size:200% 100%;animation:slide 6s linear infinite;color:#fff;text-align:center;font-weight:600;font-size:14px;padding:10px 16px;line-height:1.35}
+.announce b{font-family:Fraunces,serif;font-style:italic;font-size:16px}
+.announce a{color:#fff;font-weight:700;margin-left:6px;white-space:nowrap}
+@keyframes slide{to{background-position:-200% 0}}
+.reminder{display:flex;align-items:center;gap:10px;margin-top:14px;background:#0d2a57;color:#fff;padding:12px 16px;border-radius:14px;font-weight:600;font-size:14px;max-width:440px}
+.reminder span{font-size:22px;animation:bob 2.4s ease-in-out infinite}
+
 /* ---------- Header ---------- */
 header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(14px)}
 .top .wrap{display:flex;align-items:center;gap:16px;height:66px}
@@ -234,6 +242,7 @@ footer small{color:#9c8fc7;display:block;margin-top:10px}
 </style>
 </head>
 <body>
+<div class="announce">🪪 <b>¡Recupera tu credencial antes de que acabe el semestre!</b> Regresa tu bata y llévate tu identificación.<a href="#batas">Ver más →</a></div>
 
 <header class="top">
   <div class="wrap">
@@ -344,6 +353,7 @@ footer small{color:#9c8fc7;display:block;margin-top:10px}
           <div class="ticket"><small>2 batas</small><b>$150</b></div>
         </div>
         <span class="id">🪪 Con INE, licencia o credencial</span>
+        <div class="reminder"><span>⏰</span>¡Recupera tu credencial antes de que acabe el semestre!</div>
       </div>
       <svg class="coat" viewBox="0 0 160 210" aria-hidden="true">
         <path d="M80 2v12M66 14h28" stroke="#6b7c99" stroke-width="3" stroke-linecap="round" fill="none"/>

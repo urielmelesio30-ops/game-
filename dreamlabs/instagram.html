@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DreamLabs Instagram</title>
+<meta name="description" content="DreamLabs: material de laboratorio, cristalería y equipo para QFB, Biología, Ingeniería Química e Ingeniería Biomédica. Entrega inmediata y pedidos por DM de Instagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f3ff; --surface:#ffffff; --surface-2:#efe7ff; --ink:#1d1433; --muted:#6c6388;
+  --line:#e2d8f8; --brand:#7b4fd6; --brand-2:#b89cff; --brand-3:#e9ddff; --brand-ink:#fff;
+  --deep:#1a1036; --fast:#6a3fd0; --fast-bg:#ece3ff; --wait:#a0651a; --wait-bg:#fdf0dc;
+  --blue:#1f7ae0; --shadow:0 18px 40px -20px rgba(70,30,150,.45);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#110b20; --surface:#1a1230; --surface-2:#241a43; --ink:#f3eeff; --muted:#a99fc8;
+    --line:#32285a; --brand:#b598ff; --brand-2:#7b4fd6; --brand-3:#2c2050; --brand-ink:#170f2d;
+    --deep:#08050f; --fast:#cdb8ff; --fast-bg:#2e2254; --wait:#f2bd64; --wait-bg:#3a2b12;
+    --shadow:0 18px 40px -20px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+    --bg:#110b20; --surface:#1a1230; --surface-2:#241a43; --ink:#f3eeff; --muted:#a99fc8;
+    --line:#32285a; --brand:#b598ff; --brand-2:#7b4fd6; --brand-3:#2c2050; --brand-ink:#170f2d;
+    --deep:#08050f; --fast:#cdb8ff; --fast-bg:#2e2254; --wait:#f2bd64; --wait-bg:#3a2b12;
+    --shadow:0 18px 40px -20px rgba(0,0,0,.8);
+  }
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.05;margin:0}
+a{color:inherit}
+button{font:inherit;cursor:pointer;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Announcement */
+.announce{position:relative;z-index:41;background:linear-gradient(90deg,#7b4fd6,#1f7ae0,#7b4fd6);background-size:200% 100%;animation:slide 6s linear infinite;color:#fff;text-align:center;font-weight:600;font-size:14px;padding:10px 16px;line-height:1.35}
+.announce b{font-family:Fraunces,serif;font-style:italic;font-size:16px}
+.announce a{color:#fff;font-weight:700;margin-left:6px;white-space:nowrap}
+@keyframes slide{to{background-position:-200% 0}}
+/* ---------- Header ---------- */
+header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(14px)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:66px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:Fraunces,serif;font-weight:800;font-size:23px;color:var(--brand);letter-spacing:.3px}
+.logo svg{width:30px;height:30px;animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+nav.links{margin-left:auto;display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);padding:5px;border-radius:999px}
+nav.links a{text-decoration:none;color:var(--muted);font-weight:500;font-size:14px;padding:7px 14px;border-radius:999px}
+nav.links a:hover{color:var(--ink);background:var(--surface-2)}
+.ig-top{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--brand)}
+.ig-top svg{width:20px;height:20px}
+.wa-top{display:inline-flex;align-items:center;gap:8px;background:#25d366;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;box-shadow:0 10px 20px -12px rgba(37,211,102,.9)}
+.ig-dm{background:linear-gradient(45deg,#f09433,#dc2743 50%,#bc1888);box-shadow:0 10px 20px -12px rgba(220,39,67,.9)}
+.wa-top svg{width:18px;height:18px}
+@media (max-width:820px){nav.links{display:none}.ig-top{margin-left:auto}.wa-top span{display:none}.wa-top{padding:11px}}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;padding:56px 0 110px;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:-20% -10% auto auto;width:720px;height:720px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--brand-2) 55%,transparent),transparent 65%);filter:blur(10px);z-index:-1}
+.hero:after{content:"";position:absolute;left:-200px;bottom:0;width:600px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,#7fc8ff 30%,transparent),transparent 65%);z-index:-1}
+.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:30px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);padding:6px 14px 6px 6px;border-radius:999px;font-size:13px;font-weight:600}
+.pill b{background:var(--brand);color:var(--brand-ink);padding:3px 10px;border-radius:999px;font-size:12px}
+.hero h1{font-size:clamp(42px,6.4vw,76px);margin:20px 0 18px;font-weight:800;letter-spacing:-.5px}
+.hero h1 .rot{display:block;color:var(--brand);font-style:italic;font-weight:600;min-height:1.1em;white-space:nowrap}
+.hero h1 .rot span{display:inline-block;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:translateY(20px) scale(.96)}}
+.hero p.lead{font-size:18px;color:var(--muted);max-width:500px;margin:0 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:14px 22px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid transparent;font-size:15px;transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary{background:var(--ink);color:var(--bg);box-shadow:var(--shadow)}
+.btn.brand{background:var(--brand);color:var(--brand-ink);box-shadow:var(--shadow)}
+.btn.ghost{border-color:var(--line);background:var(--surface)}
+.btn svg{width:18px;height:18px}
+.stage{position:relative;justify-self:center;width:min(360px,90%)}
+.mascot{width:100%;filter:drop-shadow(0 30px 30px rgba(80,40,160,.35));animation:bob 4s ease-in-out infinite;position:relative;z-index:2}
+@keyframes bob{50%{transform:translateY(-12px) rotate(-2deg)}}
+.mascot .arm{transform-origin:34px 160px;animation:wave 1.6s ease-in-out infinite}
+@keyframes wave{50%{transform:rotate(-14deg)}}
+.mascot .eye{animation:blink 5s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+.bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,var(--brand-2));opacity:.7;animation:rise linear infinite;z-index:1}
+@keyframes rise{from{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.8}to{transform:translateY(-340px) scale(1.1);opacity:0}}
+.orbit{position:absolute;inset:-6%;border:1.5px dashed color-mix(in srgb,var(--brand) 35%,transparent);border-radius:50%;animation:spin 30s linear infinite}
+.orbit i{position:absolute;top:-7px;left:50%;width:14px;height:14px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 6px color-mix(in srgb,var(--brand) 20%,transparent)}
+.tag-float{position:absolute;z-index:3;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:13px;font-weight:600;box-shadow:var(--shadow);animation:bob 5s ease-in-out infinite}
+.tag-float.t1{top:8%;left:-14%}.tag-float.t2{bottom:14%;right:-12%;animation-delay:-2s}
+.wave{position:absolute;left:0;right:0;bottom:-1px;height:70px;color:var(--ink)}
+@media (max-width:820px){.hero{padding:28px 0 90px}.hero .wrap{grid-template-columns:1fr}.stage{width:220px;grid-row:1}.tag-float.t1{left:-30%}.tag-float.t2{right:-30%}}
+
+/* ---------- Marquee ---------- */
+.marquee{background:var(--ink);color:var(--bg);overflow:hidden;padding:16px 0;white-space:nowrap}
+.marquee div{display:inline-flex;gap:40px;animation:mq 38s linear infinite;font-family:Fraunces,serif;font-size:22px;font-style:italic}
+.marquee span:nth-child(even){color:var(--brand-2);font-style:normal}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* ---------- Sections ---------- */
+section{padding:76px 0}
+.kicker{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--brand);font-weight:700}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.sec-head h2{font-size:clamp(34px,4.6vw,52px);margin-top:8px}
+.sec-head h2 em{color:var(--brand);font-weight:600}
+.sec-head p{color:var(--muted);margin:10px 0 0;max-width:540px}
+
+/* Careers */
+.careers{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.career{position:relative;overflow:hidden;background:var(--surface);border:1.5px solid var(--line);border-radius:22px;padding:22px;text-align:left;transition:.2s}
+.career:after{content:"";position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(var(--brand-3),var(--brand-2));transition:height .4s;z-index:0;opacity:.55}
+.career:hover:after,.career.on:after{height:100%}
+.career.on{border-color:var(--brand)}
+.career>*{position:relative;z-index:1}
+.career .ico{font-size:34px}
+.career h3{font-size:22px;margin:12px 0 6px}
+.career p{margin:0;color:var(--muted);font-size:14px}
+.career .go{display:inline-block;margin-top:14px;font-size:13px;font-weight:700;color:var(--brand)}
+@media (max-width:860px){.careers{grid-template-columns:1fr 1fr}.career{padding:16px}.career h3{font-size:18px}.career p{display:none}}
+
+/* Periodic table */
+.ptable{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-bottom:26px}
+.el{aspect-ratio:1/1.08;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);padding:8px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;transition:.18s;position:relative;min-width:0}
+.el:hover{transform:translateY(-3px);border-color:var(--brand)}
+.el .z{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted)}
+.el .sym{font-family:Fraunces,serif;font-weight:800;font-size:clamp(22px,2.6vw,34px);line-height:1;color:var(--brand)}
+.el .nm{font-size:11px;line-height:1.2;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.el.on{background:var(--brand);border-color:var(--brand)}
+.el.on .sym,.el.on .nm,.el.on .z{color:var(--brand-ink)}
+.el.dim{opacity:.3}
+@media (max-width:900px){.ptable{grid-template-columns:repeat(4,1fr)}}
+
+/* Controls */
+.controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;margin-bottom:26px;align-items:center}
+.search{display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:0 18px;min-width:0}
+.search:focus-within{border-color:var(--brand)}
+.search svg{width:20px;height:20px;color:var(--muted);flex:none}
+.search input{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;padding:14px 0;outline:none;min-width:0}
+.seg{display:flex;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.status-line{grid-column:1/-1;display:flex;justify-content:space-between;color:var(--muted);font-size:14px;gap:10px;flex-wrap:wrap}
+.status-line button{border:0;background:none;color:var(--brand);font-weight:600;padding:0}
+@media (max-width:760px){.controls{grid-template-columns:minmax(0,1fr)}.seg{overflow-x:auto}.seg button{flex:1}}
+
+/* Catalog */
+.cat{margin-bottom:44px}
+.cat-h{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.cat-h .el{width:62px;flex:none;aspect-ratio:1;padding:6px;pointer-events:none}
+.cat-h .el .sym{font-size:24px}
+.cat-h h3{font-size:28px}
+.cat-h small{display:block;color:var(--muted);font-family:Inter;font-size:13px;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.label{position:relative;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:.18s}
+.label:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--brand) 50%,var(--line))}
+.label .band{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:var(--surface-2);border-bottom:1.5px dashed var(--line);font-size:11px;color:var(--muted)}
+.label .band b{color:var(--brand)}
+.label .body{padding:14px;display:flex;gap:12px;flex:1}
+.label .gl{width:46px;height:46px;flex:none;border-radius:12px;background:linear-gradient(160deg,var(--brand-3),transparent);color:var(--brand);display:grid;place-items:center}
+.label .gl svg{width:28px;height:28px}
+.label h4{margin:0 0 4px;font-size:15px;font-weight:600;line-height:1.3}
+.label .spec{margin:0;color:var(--muted);font-size:13px}
+.label .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px 14px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px}
+.b-inmediata{color:var(--fast);background:var(--fast-bg)}
+.b-pedido{color:var(--wait);background:var(--wait-bg)}
+.b-inmediata .dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 0 currentColor;animation:ping 1.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.add{border:1.5px solid var(--brand);background:transparent;color:var(--brand);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;transition:.15s}
+.add:hover{background:var(--brand);color:var(--brand-ink)}
+.add.in{background:var(--brand);color:var(--brand-ink)}
+.empty{text-align:center;color:var(--muted);padding:50px 20px;border:1.5px dashed var(--line);border-radius:22px;font-size:17px}
+.empty b{display:block;font-family:Fraunces,serif;font-size:26px;color:var(--ink);margin-bottom:6px}
+
+/* Batas */
+.batas{position:relative;overflow:hidden;background:linear-gradient(135deg,#eaf4ff 0%,#bcdcff 100%);color:#0d2a57;border-radius:32px;padding:46px;display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:center}
+.batas:before{content:"";position:absolute;right:-80px;top:-80px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,#fff 0,transparent 70%)}
+.batas .kicker{color:var(--blue)}
+.batas h2{font-size:clamp(34px,4.6vw,54px);color:#0d2a57;margin:8px 0 10px}
+.batas h2 em{color:var(--blue)}
+.batas p{color:#3a5684;margin:0}
+.tickets{display:flex;gap:14px;flex-wrap:wrap;margin:24px 0}
+.ticket{position:relative;background:#fff;border-radius:18px;padding:14px 26px;box-shadow:0 14px 28px -16px rgba(20,70,160,.55);transform:rotate(-2deg)}
+.ticket:nth-child(2){transform:rotate(2deg)}
+.ticket:before,.ticket:after{content:"";position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#cfe5ff;transform:translateY(-50%)}
+.ticket:before{left:-8px}.ticket:after{right:-8px}
+.ticket small{display:block;font-weight:700;color:#3a5684;font-size:13px}
+.ticket b{font-family:Fraunces,serif;font-size:44px;color:var(--blue);line-height:1}
+.id{display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.75);padding:9px 15px;border-radius:12px;font-weight:600;font-size:14px}
+.batas .coat{width:100%;max-width:250px;justify-self:center;position:relative;animation:sway 5s ease-in-out infinite;transform-origin:50% 0}
+@keyframes sway{50%{transform:rotate(3deg)}}
+@media (max-width:760px){.batas{grid-template-columns:1fr;padding:30px 22px}.batas .coat{max-width:140px;grid-row:1}}
+
+/* Equation steps */
+.eq{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:14px;align-items:stretch}
+.term{background:var(--surface);border:1.5px solid var(--line);border-radius:22px;padding:24px;text-align:center}
+.term .big{font-size:44px}
+.term h3{font-size:22px;margin:8px 0 6px}
+.term p{margin:0;color:var(--muted);font-size:15px}
+.op{display:grid;place-items:center;font-family:Fraunces,serif;font-size:40px;color:var(--brand);font-weight:800}
+.op.arrow{font-size:16px;font-family:"JetBrains Mono",monospace;text-align:center;line-height:1.2}
+.op.arrow b{display:block;font-size:40px;font-family:Fraunces,serif}
+@media (max-width:860px){.eq{grid-template-columns:1fr}.op{transform:rotate(90deg);height:30px}.op.arrow{transform:none}.op.arrow b{transform:rotate(90deg);display:inline-block}}
+
+footer{background:var(--deep);color:#d6ccf7;padding:54px 0 40px;margin-top:20px;position:relative;overflow:hidden}
+footer .wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:end}
+footer .huge{font-family:Fraunces,serif;font-weight:800;font-size:clamp(54px,11vw,150px);line-height:.9;color:transparent;-webkit-text-stroke:1.5px #6e56b8;letter-spacing:-2px}
+footer small{color:#9c8fc7;display:block;margin-top:10px}
+
+/* Flask cart */
+.flask-btn{position:fixed;right:20px;bottom:20px;z-index:50;width:78px;height:92px;border:0;background:none;padding:0;filter:drop-shadow(0 14px 20px rgba(60,20,140,.4))}
+.flask-btn svg{width:100%;height:100%;overflow:visible}
+.flask-btn .liquid{transition:transform .6s cubic-bezier(.2,1.3,.4,1)}
+.flask-btn .n{position:absolute;top:-4px;right:-4px;min-width:26px;height:26px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;display:grid;place-items:center;padding:0 7px;border:2px solid var(--bg)}
+.flask-btn.bump{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.15) rotate(-6deg)}60%{transform:scale(.95) rotate(4deg)}}
+.flask-btn .lbl{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);font-size:11px;font-weight:700;white-space:nowrap;color:var(--ink);background:var(--surface);padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
+.drop{position:fixed;z-index:70;width:14px;height:14px;border-radius:50% 50% 50% 0;background:var(--brand);pointer-events:none;transition:transform .7s cubic-bezier(.5,-.3,.7,1),opacity .7s}
+
+/* Drawer */
+.scrim{position:fixed;inset:0;background:rgba(15,8,35,.5);opacity:0;pointer-events:none;transition:.2s;z-index:60}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(430px,100%);background:var(--surface);z-index:61;transform:translateX(100%);visibility:hidden;transition:transform .3s,visibility .3s;display:flex;flex-direction:column}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .drawer{transform:none;visibility:visible;box-shadow:-20px 0 40px -20px rgba(0,0,0,.35)}
+.drawer header{display:flex;align-items:center;justify-content:space-between;padding:20px;border-bottom:1.5px dashed var(--line)}
+.drawer header h3{font-size:26px}
+.drawer header small{display:block;font-family:Inter;color:var(--muted);font-size:13px;font-weight:400}
+.x{border:0;background:var(--surface-2);width:38px;height:38px;border-radius:50%;font-size:18px}
+.items{flex:1;overflow:auto;padding:6px 20px}
+.item{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+.item .nm{flex:1;font-size:14px;font-weight:600}
+.item .nm small{display:block;color:var(--muted);font-weight:400;margin-top:2px}
+.qty{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:999px}
+.qty button{border:0;background:none;width:32px;height:32px;font-size:16px}
+.qty span{min-width:22px;text-align:center;font-weight:700;font-size:14px}
+.drawer .bottom{padding:18px 20px;border-top:1.5px dashed var(--line);display:grid;gap:10px}
+.drawer .bottom p{margin:0;color:var(--muted);font-size:13px}
+.drawer .btn{justify-content:center}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,30px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;z-index:80;font-size:14px;max-width:80vw;text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="announce">🧪 <b>¡Recupera tu credencial antes de que acabe el semestre!</b> Regresa tu material de laboratorio y llévate tu identificación.<a href="https://ig.me/m/_.dreamlabs._" target="_blank" rel="noopener">Escríbenos por DM →</a></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#inicio" aria-label="DreamLabs inicio">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><ellipse cx="24" cy="24" rx="20" ry="8"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(120 24 24)"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg>
+      DreamLabs
+    </a>
+    <nav class="links">
+      <a href="#catalogo">Catálogo</a>
+      <a href="#carreras">Por carrera</a>
+      <a href="#batas">Batas</a>
+      <a href="#pedir">Cómo pedir</a>
+    </nav>
+    <a class="ig-top" href="https://www.instagram.com/_.dreamlabs._/" target="_blank" rel="noopener" aria-label="Instagram de DreamLabs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+    </a>
+    <a class="wa-top ig-dm" href="https://ig.me/m/_.dreamlabs._" target="_blank" rel="noopener" aria-label="Mándanos DM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="width:18px;height:18px" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg><span>Mándanos DM</span></a>
+  </div>
+</header>
+
+<main id="inicio">
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <span class="pill"><b>⚡ Nuevo</b> Entrega inmediata en lo más pedido</span>
+      <h1>¿Te falta<span class="rot" id="rot"><span>material de lab?</span></span></h1>
+      <p class="lead">Cristalería, material básico y equipo para <b>QFB, Biología, Ing. Química e Ing. Biomédica</b>. Arma tu lista, mándala por DM y te ayudamos a reponerla lo más rápido posible.</p>
+      <div class="cta">
+        <a class="btn primary" href="#catalogo">Explorar catálogo →</a>
+        <a class="btn ghost" href="https://ig.me/m/_.dreamlabs._" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="width:18px;height:18px" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
+          Mándanos tu lista
+        </a>
+      </div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="orbit"><i></i></div>
+      <div class="tag-float t1">🧪 Cristalería</div>
+      <div class="tag-float t2">⚡ Entrega inmediata</div>
+      <svg class="mascot" viewBox="0 0 200 232" aria-hidden="true">
+        <defs>
+          <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3abff"/><stop offset="1" stop-color="#7b4fd6"/></linearGradient>
+          <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient>
+        </defs>
+        <path d="M78 20h44v58l52 104c6 13-3 26-17 26H43c-14 0-23-13-17-26l52-104z" fill="url(#glass)" stroke="#c8b6f5" stroke-width="4"/>
+        <path d="M58 118q20 -8 42 0t42 0l32 64c6 13-3 26-17 26H43c-14 0-23-13-17-26z" fill="url(#liq)"/>
+        <path d="M84 30v40" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+        <rect x="72" y="12" width="56" height="14" rx="7" fill="#efe7ff" stroke="#c8b6f5" stroke-width="3"/>
+        <g class="eye"><circle cx="80" cy="150" r="11" fill="#1d1433"/><circle cx="84" cy="146" r="3.5" fill="#fff"/></g>
+        <g class="eye"><circle cx="120" cy="150" r="11" fill="#1d1433"/><circle cx="124" cy="146" r="3.5" fill="#fff"/></g>
+        <ellipse cx="66" cy="168" rx="8" ry="4" fill="#ff8fcf" opacity=".55"/><ellipse cx="134" cy="168" rx="8" ry="4" fill="#ff8fcf" opacity=".55"/>
+        <path d="M80 172q20 20 40 0" stroke="#1d1433" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <g class="arm"><path d="M34 160q-22-14-18-40" stroke="#1d1433" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="16" cy="114" r="9" fill="#1d1433"/></g>
+        <path d="M168 168q16 8 14 24" stroke="#1d1433" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <ellipse cx="72" cy="222" rx="16" ry="8" fill="#1d1433"/><ellipse cx="128" cy="222" rx="16" ry="8" fill="#1d1433"/>
+      </svg>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 40c120-30 240-30 360 0s240 30 360 0 240-30 360 0 240 30 360 0v30H0z"/></svg>
+</div>
+
+<div class="marquee" aria-hidden="true"><div id="mq"></div></div>
+
+<section id="carreras">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="kicker">01 · Tu carrera</span>
+        <h2>¿Qué <em>estudias?</em></h2>
+        <p>Elige tu carrera y te mostramos solo el material que normalmente te piden en prácticas.</p>
+      </div>
+    </div>
+    <div class="careers" id="careers"></div>
+  </div>
+</section>
+
+<section id="catalogo" style="padding-top:10px">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="kicker">02 · Catálogo</span>
+        <h2>La tabla <em>periódica</em> de DreamLabs</h2>
+        <p>Toca un elemento para ver esa familia de productos. Sin precios: te cotizamos tu lista completa por DM.</p>
+      </div>
+    </div>
+    <div class="ptable" id="ptable"></div>
+    <div class="controls">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <span class="sr">Buscar</span>
+        <input id="q" type="search" placeholder="Busca: matraz aforado, pipeta 10 ml, bureta…" autocomplete="off">
+      </label>
+      <div class="seg" id="avSeg"></div>
+      <div class="status-line"><span id="count"></span><button id="reset" hidden>Quitar filtros ✕</button></div>
+    </div>
+    <div id="catalog"></div>
+  </div>
+</section>
+
+<section id="batas">
+  <div class="wrap">
+    <div class="batas">
+      <div>
+        <span class="kicker">03 · Renta</span>
+        <h2>¿Olvidaste la <em>bata?</em></h2>
+        <p>Te rentamos una para tu práctica. Llegas, la usas, la regresas.</p>
+        <div class="tickets">
+          <div class="ticket"><small>1 bata</small><b>$100</b></div>
+          <div class="ticket"><small>2 batas</small><b>$150</b></div>
+        </div>
+        <span class="id">🪪 Con INE, licencia o credencial</span>
+      </div>
+      <svg class="coat" viewBox="0 0 160 210" aria-hidden="true">
+        <path d="M80 2v12M66 14h28" stroke="#6b7c99" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M28 40L4 150l16 6 14-80z" fill="#fff" stroke="#9cc3f5" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M132 40l24 110-16 6-14-80z" fill="#fff" stroke="#9cc3f5" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M60 24q20 12 40 0l34 16 12 160H14L26 40z" fill="#fff" stroke="#9cc3f5" stroke-width="3"/>
+        <path d="M60 24l20 50 20-50" fill="none" stroke="#9cc3f5" stroke-width="3"/>
+        <path d="M80 74v126" stroke="#9cc3f5" stroke-width="3"/>
+        <circle cx="86" cy="96" r="3" fill="#9cc3f5"/><circle cx="86" cy="126" r="3" fill="#9cc3f5"/><circle cx="86" cy="156" r="3" fill="#9cc3f5"/>
+        <rect x="100" y="76" width="24" height="22" rx="3" fill="none" stroke="#9cc3f5" stroke-width="3"/>
+        <rect x="30" y="140" width="30" height="30" rx="3" fill="none" stroke="#9cc3f5" stroke-width="3"/>
+        <rect x="100" y="140" width="30" height="30" rx="3" fill="none" stroke="#9cc3f5" stroke-width="3"/>
+        <g stroke="#1f7ae0" stroke-width="1.6" fill="none"><ellipse cx="112" cy="87" rx="9" ry="3.5"/><ellipse cx="112" cy="87" rx="9" ry="3.5" transform="rotate(60 112 87)"/><ellipse cx="112" cy="87" rx="9" ry="3.5" transform="rotate(120 112 87)"/></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section id="pedir">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="kicker">04 · Cómo pedir</span>
+        <h2>La reacción es <em>sencilla</em></h2>
+      </div>
+    </div>
+    <div class="eq">
+      <div class="term"><div class="big">🧾</div><h3>Tu lista</h3><p>Agrega productos y llena tu matraz (abajo a la derecha).</p></div>
+      <div class="op">+</div>
+      <div class="term"><div class="big">💬</div><h3>Un DM</h3><p>Copiamos tu lista y abrimos el chat de @_.dreamlabs._ para que solo la pegues.</p></div>
+      <div class="op arrow"><span><b>⟶</b>Δ rápido</span></div>
+      <div class="term"><div class="big">⚗️</div><h3>Tu material</h3><p>Te confirmamos y cotizamos. Lo marcado con ⚡ es de entrega inmediata.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <div class="huge">DreamLabs</div>
+      <small>Todo el material que necesites · Cristalería y equipo</small>
+    </div>
+    <a class="btn brand" href="https://www.instagram.com/_.dreamlabs._/" target="_blank" rel="noopener">Síguenos @_.dreamlabs._</a>
+  </div>
+</footer>
+
+<button class="flask-btn" id="flaskBtn" aria-label="Ver mi lista">
+  <svg viewBox="0 0 80 96">
+    <defs>
+      <clipPath id="fclip"><path d="M30 8h20v26l22 44c3 7-1 14-9 14H17c-8 0-12-7-9-14l22-44z"/></clipPath>
+      <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3abff"/><stop offset="1" stop-color="#7b4fd6"/></linearGradient>
+    </defs>
+    <path d="M30 8h20v26l22 44c3 7-1 14-9 14H17c-8 0-12-7-9-14l22-44z" fill="rgba(255,255,255,.85)"/>
+    <g clip-path="url(#fclip)">
+      <g class="liquid" id="liquid" style="transform:translateY(80px)">
+        <path d="M-20 14q10-6 20 0t20 0t20 0t20 0t20 0t20 0v90h-120z" fill="url(#fl)">
+          <animateTransform attributeName="transform" type="translate" from="0 0" to="-40 0" dur="2s" repeatCount="indefinite"/>
+        </path>
+      </g>
+    </g>
+    <path d="M30 8h20v26l22 44c3 7-1 14-9 14H17c-8 0-12-7-9-14l22-44z" fill="none" stroke="#7b4fd6" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="26" y="3" width="28" height="8" rx="4" fill="#efe7ff" stroke="#7b4fd6" stroke-width="2.5"/>
+  </svg>
+  <span class="n" id="count-n">0</span>
+  <span class="lbl">Mi lista</span>
+</button>
+
+<div class="scrim" data-close></div>
+<aside class="drawer" role="dialog" aria-label="Mi lista">
+  <header><h3>Mi lista<small id="drawerSub"></small></h3><button class="x" data-close aria-label="Cerrar">✕</button></header>
+  <div class="items" id="items"></div>
+  <div class="bottom">
+    <p>Copiamos tu lista y abrimos tu DM de Instagram. Solo pégala y envíala 💜</p>
+    <button class="btn brand" id="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" style="width:18px;height:18px" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg> Enviar lista por DM</button>
+    <button class="btn ghost" id="clear">Vaciar matraz</button>
+  </div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   CATÁLOGO — edita aquí tus productos.
+   Disponibilidad:  "inmediata"  o  "pedido"
+   ========================================================= */
+const IG_USER = "_.dreamlabs._";
+
+const CAREERS = [
+  {id:"qfb", name:"QFB", ico:"💊", desc:"Química farmacéutica, análisis y control de calidad."},
+  {id:"bio", name:"Biología", ico:"🧬", desc:"Microbiología, botánica, zoología y genética."},
+  {id:"iq",  name:"Ing. Química", ico:"⚗️", desc:"Operaciones unitarias, destilación y titulación."},
+  {id:"ibm", name:"Ing. Biomédica", ico:"🩺", desc:"Biomateriales, fisiología y análisis clínicos."},
+];
+
+const ICONS = {
+  beaker:'<path d="M12 8h24M14 8v30a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4V8"/><path d="M14 26h20M20 16h6M20 21h4"/>',
+  erlen:'<path d="M19 6h10M20 6v13L9 38a3 3 0 0 0 3 4h24a3 3 0 0 0 3-4L28 19V6"/><path d="M13 31h22"/>',
+  aforado:'<path d="M20 4h8M21 4v20M27 4v20"/><path d="M21 24c-8 3-10 8-10 12a6 6 0 0 0 6 6h14a6 6 0 0 0 6-6c0-4-2-9-10-12"/><path d="M19 12h10"/>',
+  bola:'<path d="M20 4h8M21 4v14M27 4v14"/><circle cx="24" cy="30" r="13"/><path d="M12 32h24"/>',
+  probeta:'<path d="M16 6h16M18 6v32h12V6"/><path d="M12 42h24M18 14h5M18 20h5M18 26h5M18 32h5"/>',
+  pipeta:'<path d="M24 2v12M20 14h8l-1 22-3 10-3-10z"/><path d="M24 20v6"/>',
+  propipeta:'<circle cx="24" cy="16" r="10"/><path d="M24 26v18M20 34h8"/><path d="M20 12l4 4 4-4"/>',
+  bureta:'<path d="M21 2h6v30h-6z"/><path d="M17 32h14M24 32v4M22 36h4l-2 8"/><path d="M21 8h3M21 14h3M21 20h3M21 26h3"/>',
+  tubo:'<path d="M16 4h16M18 4v32a6 6 0 0 0 12 0V4"/><path d="M18 24h12"/>',
+  embudo:'<path d="M8 8h32L27 26v16h-6V26z"/><path d="M12 13h24"/>',
+  petri:'<ellipse cx="24" cy="22" rx="18" ry="7"/><path d="M6 22v6c0 4 8 7 18 7s18-3 18-7v-6"/><circle cx="18" cy="21" r="2"/><circle cx="29" cy="23" r="1.5"/>',
+  mortero:'<path d="M8 22h32c0 10-7 16-16 16S8 32 8 22z"/><path d="M18 38l-2 4h16l-2-4M30 22l8-16"/>',
+  soporte:'<path d="M10 42h28M16 42V6M16 14h18M34 14v4M16 26h14"/><circle cx="30" cy="30" r="5"/>',
+  micro:'<path d="M18 6l8 4-6 14-8-4zM16 24l4 6M12 42h26M30 42c6-4 6-14 0-18M22 34h10"/>',
+  equipo:'<rect x="6" y="20" width="36" height="20" rx="3"/><path d="M14 20v-6h20v6M14 30h8"/><circle cx="32" cy="30" r="4"/>',
+  seguridad:'<path d="M6 20c0-4 3-6 8-6h20c5 0 8 2 8 6v4c0 5-4 8-9 8-4 0-6-3-9-3s-5 3-9 3c-5 0-9-3-9-8z"/><path d="M21 22h6"/>',
+};
+
+const CATS = [
+ {id:"vasos", sym:"Vp", name:"Vasos de precipitado", icon:"beaker", c:["qfb","bio","iq","ibm"], items:[
+  ["Vaso de precipitado forma baja graduado","50 ml · vidrio borosilicato","inmediata"],
+  ["Vaso de precipitado forma baja graduado","100 ml · vidrio borosilicato","inmediata"],
+  ["Vaso de precipitado forma baja graduado","10 ml","pedido"],
+  ["Vaso de precipitado forma baja graduado","25 ml","pedido"],
+  ["Vaso de precipitado forma baja graduado","150 ml","pedido"],
+  ["Vaso de precipitado forma baja graduado","250 ml","pedido"],
+  ["Vaso de precipitado forma baja graduado","400 ml","pedido"],
+  ["Vaso de precipitado forma baja graduado","600 ml","pedido"],
+  ["Vaso de precipitado forma baja graduado","1000 ml","pedido"],
+  ["Vaso de precipitado forma baja graduado","2000 ml","pedido"],
+  ["Vaso de precipitado de polipropileno","100 / 250 / 500 ml","pedido"],
+ ]},
+ {id:"erlen", sym:"Er", name:"Matraces Erlenmeyer", icon:"erlen", c:["qfb","bio","iq","ibm"], items:[
+  ["Matraz Erlenmeyer graduado","50 ml","inmediata"],
+  ["Matraz Erlenmeyer graduado","100 ml","inmediata"],
+  ["Matraz Erlenmeyer graduado","25 ml","pedido"],
+  ["Matraz Erlenmeyer graduado","125 ml","pedido"],
+  ["Matraz Erlenmeyer graduado","250 ml","pedido"],
+  ["Matraz Erlenmeyer graduado","500 ml","pedido"],
+  ["Matraz Erlenmeyer graduado","1000 ml","pedido"],
+  ["Matraz Erlenmeyer con tapón de rosca","250 ml","pedido"],
+ ]},
+ {id:"aforados", sym:"Af", name:"Matraces aforados", icon:"aforado", c:["qfb","iq","ibm"], items:[
+  ["Matraz aforado (volumétrico) con tapón","10 ml","pedido"],
+  ["Matraz aforado (volumétrico) con tapón","25 ml","pedido"],
+  ["Matraz aforado (volumétrico) con tapón","50 ml","pedido"],
+  ["Matraz aforado (volumétrico) con tapón","100 ml","pedido"],
+  ["Matraz aforado (volumétrico) con tapón","250 ml","pedido"],
+  ["Matraz aforado (volumétrico) con tapón","500 ml","pedido"],
+  ["Matraz aforado (volumétrico) con tapón","1000 ml","pedido"],
+  ["Matraz aforado ámbar","100 ml · para sustancias fotosensibles","pedido"],
+ ]},
+ {id:"bola", sym:"Mb", name:"Matraces bola y Kitasato", icon:"bola", c:["qfb","iq"], items:[
+  ["Matraz bola fondo plano","250 ml","pedido"],
+  ["Matraz bola fondo plano","500 ml","pedido"],
+  ["Matraz bola fondo plano","1000 ml","pedido"],
+  ["Matraz bola fondo redondo junta esmerilada 24/40","250 ml","pedido"],
+  ["Matraz bola fondo redondo junta esmerilada 24/40","500 ml","pedido"],
+  ["Matraz de destilación con salida lateral","250 ml","pedido"],
+  ["Matraz Kitasato","250 ml","pedido"],
+  ["Matraz Kitasato","500 ml","pedido"],
+  ["Matraz Kitasato","1000 ml","pedido"],
+ ]},
+ {id:"probetas", sym:"Pb", name:"Probetas graduadas", icon:"probeta", c:["qfb","bio","iq","ibm"], items:[
+  ["Probeta graduada base hexagonal","10 ml · vidrio","pedido"],
+  ["Probeta graduada base hexagonal","25 ml · vidrio","pedido"],
+  ["Probeta graduada base hexagonal","50 ml · vidrio","pedido"],
+  ["Probeta graduada base hexagonal","100 ml · vidrio","pedido"],
+  ["Probeta graduada base hexagonal","250 ml · vidrio","pedido"],
+  ["Probeta graduada base hexagonal","500 ml · vidrio","pedido"],
+  ["Probeta graduada base hexagonal","1000 ml · vidrio","pedido"],
+  ["Probeta graduada de polipropileno","100 / 250 ml","pedido"],
+ ]},
+ {id:"pipetas", sym:"Pi", name:"Pipetas", icon:"pipeta", c:["qfb","bio","iq","ibm"], items:[
+  ["Pipeta graduada (serológica) de vidrio","1 ml","pedido"],
+  ["Pipeta graduada (serológica) de vidrio","2 ml","pedido"],
+  ["Pipeta graduada (serológica) de vidrio","5 ml","pedido"],
+  ["Pipeta graduada (serológica) de vidrio","10 ml","pedido"],
+  ["Pipeta volumétrica un aforo","1 ml","pedido"],
+  ["Pipeta volumétrica un aforo","5 ml","pedido"],
+  ["Pipeta volumétrica un aforo","10 ml","pedido"],
+  ["Pipeta volumétrica un aforo","25 ml","pedido"],
+  ["Pipeta Pasteur de vidrio","150 mm / 230 mm","pedido"],
+  ["Pipeta Pasteur de plástico (transfer)","3 ml · desechable","pedido"],
+  ["Micropipeta de volumen variable","10–100 µl / 100–1000 µl","pedido"],
+  ["Puntas para micropipeta","Amarillas 200 µl / Azules 1000 µl","pedido"],
+ ]},
+ {id:"propipetas", sym:"Pp", name:"Propipetas y perillas", icon:"propipeta", c:["qfb","bio","iq","ibm"], items:[
+  ["Propipeta de 3 vías (perilla de seguridad)","Hule","pedido"],
+  ["Pipeteador tipo Pi-pump","2 ml (azul)","pedido"],
+  ["Pipeteador tipo Pi-pump","10 ml (verde)","pedido"],
+  ["Pipeteador tipo Pi-pump","25 ml (rojo)","pedido"],
+  ["Perilla de hule para pipeta Pasteur","Bulbo 2 ml","pedido"],
+ ]},
+ {id:"buretas", sym:"Bu", name:"Buretas", icon:"bureta", c:["qfb","iq"], items:[
+  ["Bureta graduada llave de teflón","10 ml","pedido"],
+  ["Bureta graduada llave de teflón","25 ml","pedido"],
+  ["Bureta graduada llave de teflón","50 ml","pedido"],
+  ["Bureta graduada llave de vidrio","50 ml","pedido"],
+  ["Pinza doble para bureta","Metálica","pedido"],
+ ]},
+ {id:"tubos", sym:"Te", name:"Tubos de ensayo", icon:"tubo", c:["qfb","bio","iq","ibm"], items:[
+  ["Tubo de ensayo sin labio","13 × 100 mm","inmediata"],
+  ["Tubo de ensayo sin labio","15 × 125 mm","inmediata"],
+  ["Tubo de cultivo con tapón de rosca","13 × 100 mm","inmediata"],
+  ["Tubo de ensayo sin labio","16 × 150 mm","pedido"],
+  ["Tubo de ensayo sin labio","18 × 150 mm","pedido"],
+  ["Tubo de ensayo sin labio","20 × 150 mm","pedido"],
+  ["Tubo de cultivo con tapón de rosca","16 × 125 mm","pedido"],
+  ["Tubo cónico para centrífuga","15 ml / 50 ml","pedido"],
+  ["Tubo Eppendorf (microtubo)","1.5 ml · bolsa","pedido"],
+  ["Gradilla para tubos de ensayo","Plástico o metal","pedido"],
+  ["Pinza para tubo de ensayo","Madera / metal","pedido"],
+  ["Escobillón para tubo de ensayo","Chico / mediano","pedido"],
+ ]},
+ {id:"embudos", sym:"Em", name:"Embudos y filtración", icon:"embudo", c:["qfb","iq"], items:[
+  ["Embudo de vidrio tallo corto","65 mm / 75 mm","pedido"],
+  ["Embudo de vidrio tallo largo","75 mm","pedido"],
+  ["Embudo de plástico","Varios diámetros","pedido"],
+  ["Embudo Büchner de porcelana","Ø 90 mm","pedido"],
+  ["Embudo de separación (decantación) con llave","125 ml / 250 ml","pedido"],
+  ["Papel filtro cualitativo","Círculos Ø 11 cm · 100 pz","pedido"],
+ ]},
+ {id:"cristaleria", sym:"Cr", name:"Más cristalería", icon:"petri", c:["qfb","bio","iq","ibm"], items:[
+  ["Caja Petri de vidrio","90 × 15 mm","pedido"],
+  ["Caja Petri desechable estéril","90 mm · paquete","pedido"],
+  ["Vidrio de reloj","50 / 75 / 100 mm","pedido"],
+  ["Cristalizador","90 / 150 mm","pedido"],
+  ["Portaobjetos","Caja 50 pz","pedido"],
+  ["Cubreobjetos","22 × 22 mm · caja 100 pz","pedido"],
+  ["Varilla agitadora de vidrio","20 / 30 cm","pedido"],
+  ["Frasco gotero ámbar","30 ml","pedido"],
+  ["Frasco para reactivo con tapón","Claro / ámbar · 250 / 500 ml","pedido"],
+  ["Piseta (frasco lavador)","250 / 500 ml","pedido"],
+  ["Refrigerante (condensador) Liebig","300 mm","pedido"],
+  ["Refrigerante de serpentín (Graham) / bolas (Allihn)","300 mm","pedido"],
+  ["Termómetro de vidrio libre de mercurio","−10 a 110 °C","pedido"],
+  ["Picnómetro","25 ml","pedido"],
+  ["Desecador de vidrio con placa","Ø 200 mm","pedido"],
+ ]},
+ {id:"porcelana", sym:"Po", name:"Porcelana", icon:"mortero", c:["qfb","iq","bio"], items:[
+  ["Mortero con pistilo","Ø 90 mm","pedido"],
+  ["Mortero con pistilo","Ø 130 mm","pedido"],
+  ["Cápsula de evaporación","Ø 75 mm","pedido"],
+  ["Crisol con tapa","25 ml","pedido"],
+  ["Triángulo de porcelana","Para crisol","pedido"],
+ ]},
+ {id:"soporte", sym:"Su", name:"Soporte y material metálico", icon:"soporte", c:["qfb","bio","iq","ibm"], items:[
+  ["Soporte universal","Base de hierro con varilla","pedido"],
+  ["Anillo de hierro con nuez","Ø 7 / 10 cm","pedido"],
+  ["Pinza de 3 dedos con nuez","Para matraz o refrigerante","pedido"],
+  ["Nuez doble","Metálica","pedido"],
+  ["Tela de alambre con centro cerámico","15 × 15 cm","pedido"],
+  ["Tripié de hierro","Para mechero","pedido"],
+  ["Mechero Bunsen","Gas LP / natural","pedido"],
+  ["Mechero de alcohol","Vidrio con mecha","pedido"],
+  ["Pinza para crisol","Acero","pedido"],
+  ["Espátula con cuchara","Acero inoxidable","pedido"],
+  ["Cucharilla de combustión","Metálica","pedido"],
+ ]},
+ {id:"micro", sym:"Mi", name:"Biología y microbiología", icon:"micro", c:["bio","qfb","ibm"], items:[
+  ["Asa bacteriológica con mango Kolle","Argolla / punta","pedido"],
+  ["Hisopos estériles","Paquete","pedido"],
+  ["Estuche de disección","Bisturí, pinzas, tijeras, agujas","pedido"],
+  ["Hojas de bisturí","No. 22 / No. 11","pedido"],
+  ["Cámara de Neubauer","Con cubreobjetos","pedido"],
+  ["Gradilla para microtubos","1.5 ml","pedido"],
+  ["Charola de disección","Con cera","pedido"],
+  ["Lancetas estériles","Caja","pedido"],
+ ]},
+ {id:"equipo", sym:"Eq", name:"Equipo", icon:"equipo", c:["qfb","bio","iq","ibm"], items:[
+  ["Balanza digital","0.01 g de resolución","pedido"],
+  ["Parrilla de calentamiento con agitación magnética","Placa cerámica","pedido"],
+  ["Barra de agitación magnética","Teflón · varios tamaños","pedido"],
+  ["Termómetro digital tipo punzón","−50 a 300 °C","pedido"],
+  ["Medidor de pH de bolsillo","Con soluciones de calibración","pedido"],
+  ["Tiras indicadoras de pH","0–14 · 100 pz","pedido"],
+  ["Cronómetro digital","—","pedido"],
+ ]},
+ {id:"seguridad", sym:"Sg", name:"Seguridad", icon:"seguridad", c:["qfb","bio","iq","ibm"], items:[
+  ["Bata de laboratorio","Algodón / poliéster · tallas CH–XG","pedido"],
+  ["Lentes de seguridad","Policarbonato","pedido"],
+  ["Guantes de nitrilo","Caja 100 pz · CH / M / G","pedido"],
+  ["Guantes de látex","Caja 100 pz · CH / M / G","pedido"],
+  ["Cubrebocas","Caja 50 pz","pedido"],
+  ["Cofia desechable","Paquete 100 pz","pedido"],
+ ]},
+];
+
+const AV = {inmediata:"⚡ Entrega inmediata", pedido:"🕒 Sobre pedido"};
+const ROT = ["material de lab?","un matraz aforado?","una bureta?","pipetas?","tubos de ensayo?","una propipeta?","un matraz bola?"];
+
+/* ---------- data ---------- */
+const PRODUCTS = [];
+CATS.forEach(cat => cat.items.forEach((it,i) => PRODUCTS.push({
+  id:cat.id+"-"+i, cat:cat.id, name:it[0], spec:it[1], a:it[2],
+  code:"DL-"+cat.sym.toUpperCase()+"-"+String(i+1).padStart(2,"0")
+})));
+const byId = Object.fromEntries(PRODUCTS.map(p => [p.id,p]));
+const catById = Object.fromEntries(CATS.map(c => [c.id,c]));
+
+const state = {q:"", cat:"all", av:"all", career:null};
+let cart = {};
+try { cart = JSON.parse(localStorage.getItem("dl-cart")||"{}"); for(const k in cart) if(!byId[k]) delete cart[k]; } catch(e){}
+const save = () => { try { localStorage.setItem("dl-cart", JSON.stringify(cart)); } catch(e){} };
+
+const $ = s => document.querySelector(s);
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const icon = k => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
+const visibleCat = c => !state.career || c.c.includes(state.career);
+
+/* ---------- render ---------- */
+function renderCareers(){
+  $("#careers").innerHTML = CAREERS.map(c => `
+    <button class="career ${state.career===c.id?"on":""}" data-career="${c.id}">
+      <div class="ico">${c.ico}</div><h3>${c.name}</h3><p>${c.desc}</p>
+      <span class="go">${state.career===c.id?"✓ Filtrando":"Ver material →"}</span>
+    </button>`).join("");
+}
+function renderTable(){
+  $("#ptable").innerHTML = CATS.map((c,i) => `
+    <button class="el ${state.cat===c.id?"on":""} ${visibleCat(c)?"":"dim"}" data-cat="${c.id}" title="${c.name}">
+      <span class="z">${i+1}</span><span class="sym">${c.sym}</span><span class="nm">${c.name}</span>
+    </button>`).join("");
+  $("#avSeg").innerHTML = [["all","Todo"],...Object.entries(AV)].map(([k,v]) =>
+    `<button class="${state.av===k?"on":""}" data-av="${k}">${v}</button>`).join("");
+}
+function renderCatalog(){
+  const q = norm(state.q.trim());
+  let total = 0;
+  const html = CATS.filter(c => (state.cat==="all"||state.cat===c.id) && visibleCat(c)).map(cat => {
+    const list = PRODUCTS.filter(p => p.cat===cat.id && (state.av==="all"||p.a===state.av) &&
+      (!q || norm(p.name+" "+p.spec+" "+cat.name).includes(q)));
+    if(!list.length) return "";
+    total += list.length;
+    const z = CATS.indexOf(cat)+1;
+    return `<div class="cat"><div class="cat-h">
+      <div class="el"><span class="z">${z}</span><span class="sym">${cat.sym}</span></div>
+      <h3>${cat.name}<small>${list.length} producto${list.length>1?"s":""}</small></h3></div>
+      <div class="grid">${list.map(card).join("")}</div></div>`;
+  }).join("");
+  $("#catalog").innerHTML = html || `<div class="empty"><b>Reacción sin producto 🫧</b>No lo encontramos en el catálogo… pero pregúntanos por DM, seguro te lo conseguimos.</div>`;
+  $("#count").textContent = total + " productos" + (state.career ? " · "+CAREERS.find(c=>c.id===state.career).name : "");
+  $("#reset").hidden = !(state.q || state.cat!=="all" || state.av!=="all" || state.career);
+}
+function card(p){
+  const n = cart[p.id]||0, cat = catById[p.cat];
+  return `<article class="label">
+    <div class="band mono"><span>${p.code}</span><b>${cat.sym}</b></div>
+    <div class="body"><div class="gl">${icon(cat.icon)}</div><div><h4>${esc(p.name)}</h4><p class="spec">${esc(p.spec)}</p></div></div>
+    <div class="foot"><span class="badge b-${p.a}">${p.a==="inmediata"?'<span class="dot"></span>Entrega inmediata':"🕒 Sobre pedido"}</span>
+    <button class="add ${n?"in":""}" data-add="${p.id}">${n?"✓ "+n:"+ Agregar"}</button></div></article>`;
+}
+function renderCart(){
+  const ids = Object.keys(cart);
+  const n = ids.reduce((s,id) => s+cart[id], 0);
+  $("#count-n").textContent = n;
+  // fill flask: 0 items -> empty (80), 20+ items -> full (8)
+  const fill = Math.min(n,20)/20;
+  $("#liquid").style.transform = `translateY(${80 - fill*72 - (n?6:0)}px)`;
+  $("#drawerSub").textContent = n ? `${n} pieza${n>1?"s":""} · ${ids.length} producto${ids.length>1?"s":""}` : "Tu matraz está vacío";
+  $("#items").innerHTML = ids.length ? ids.map(id => { const p = byId[id]; return `
+    <div class="item"><div class="nm">${esc(p.name)}<small>${esc(p.spec)} · ${p.a==="inmediata"?"⚡ Inmediata":"🕒 Sobre pedido"}</small></div>
+    <div class="qty"><button data-dec="${id}" aria-label="Menos">−</button><span>${cart[id]}</span><button data-inc="${id}" aria-label="Más">+</button></div></div>`}).join("")
+    : `<div class="empty" style="margin-top:20px"><b>🧪</b>Agrega productos del catálogo y mira cómo se llena tu matraz.</div>`;
+}
+function renderAll(){ renderCareers(); renderTable(); renderCatalog(); renderCart(); }
+
+/* ---------- effects ---------- */
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600); }
+function dropTo(fromEl){
+  const btn = $("#flaskBtn"), a = fromEl.getBoundingClientRect(), b = btn.getBoundingClientRect();
+  const d = document.createElement("div"); d.className="drop";
+  d.style.left = a.left+a.width/2+"px"; d.style.top = a.top+"px"; d.style.transform="rotate(-45deg)";
+  document.body.appendChild(d);
+  requestAnimationFrame(()=>{ d.style.transform=`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+20-a.top}px) rotate(-45deg) scale(.6)`; d.style.opacity=".2"; });
+  setTimeout(()=>{ d.remove(); btn.classList.remove("bump"); void btn.offsetWidth; btn.classList.add("bump"); }, 700);
+}
+const setCart = (id,v) => { if(v<=0) delete cart[id]; else cart[id]=v; save(); renderCatalog(); renderCart(); };
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const t = e.target.closest("button,[data-close]"); if(!t) return;
+  const d = t.dataset;
+  if(d.career){ state.career = state.career===d.career?null:d.career; if(state.cat!=="all" && !visibleCat(catById[state.cat])) state.cat="all";
+    renderCareers(); renderTable(); renderCatalog(); document.getElementById("catalogo").scrollIntoView({behavior:"smooth"}); }
+  else if(d.cat){ state.cat = state.cat===d.cat?"all":d.cat; renderTable(); renderCatalog(); }
+  else if(d.av){ state.av=d.av; renderTable(); renderCatalog(); }
+  else if(d.add){ dropTo(t); setCart(d.add,(cart[d.add]||0)+1); }
+  else if(d.inc){ setCart(d.inc,cart[d.inc]+1); }
+  else if(d.dec){ setCart(d.dec,cart[d.dec]-1); }
+  else if("close" in d){ document.body.classList.remove("open"); }
+});
+$("#flaskBtn").addEventListener("click", () => document.body.classList.add("open"));
+document.addEventListener("keydown", e => { if(e.key==="Escape") document.body.classList.remove("open"); });
+$("#q").addEventListener("input", e => { state.q=e.target.value; renderCatalog(); });
+$("#reset").addEventListener("click", () => { Object.assign(state,{q:"",cat:"all",av:"all",career:null}); $("#q").value=""; renderAll(); });
+$("#clear").addEventListener("click", () => { cart={}; save(); renderCatalog(); renderCart(); });
+$("#send").addEventListener("click", () => {
+  const ids = Object.keys(cart);
+  if(!ids.length){ toast("Tu matraz está vacío 🫧 agrega productos primero"); return; }
+  const text = "¡Hola DreamLabs! 💜 Quiero cotizar esta lista:\n\n" +
+    ids.map(id => `• ${cart[id]} × ${byId[id].name} (${byId[id].spec})`).join("\n") + "\n\n¡Gracias!";
+  let ok=false;
+  const ta=document.createElement("textarea"); ta.value=text; ta.setAttribute("readonly",""); ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select(); try{ ok=document.execCommand("copy"); }catch(err){} ta.remove();
+  try{ if(navigator.clipboard) navigator.clipboard.writeText(text).catch(()=>{}); ok=true; }catch(err){}
+  window.open("https://ig.me/m/"+IG_USER, "_blank", "noopener");
+  toast(ok ? "Lista copiada ✓ Pégala en el chat de Instagram" : "Abre el DM y escríbenos tu lista");
+});
+
+/* hero: rotating word + bubbles */
+let ri = 0;
+setInterval(() => { ri=(ri+1)%ROT.length; $("#rot").innerHTML = `<span>${ROT[ri]}</span>`; }, 2400);
+const stage = $("#stage");
+for(let i=0;i<9;i++){ const b=document.createElement("span"); b.className="bub"; const s=6+Math.random()*14;
+  Object.assign(b.style,{width:s+"px",height:s+"px",left:(30+Math.random()*40)+"%",bottom:"30%",animationDuration:(3+Math.random()*4)+"s",animationDelay:(-Math.random()*6)+"s"});
+  stage.appendChild(b); }
+/* marquee */
+const words = ["Matraces","⚡ Entrega inmediata","Pipetas","Buretas","Propipetas","Tubos de ensayo","Vasos de precipitado","Cristalería","Renta de batas","Pedidos por DM 💜"];
+$("#mq").innerHTML = [...words,...words].map(w=>`<span>${w}</span><span>✦</span>`).join("");
+
+renderAll();
+</script>
+</body>
+</html>

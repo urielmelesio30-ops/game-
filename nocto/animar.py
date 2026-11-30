@@ -48,6 +48,18 @@ for k, dx in PICO_SHIFT.items():
     c = Image.new('RGBA', (620, 760))
     c.alpha_composite(im, (10 + dx, 0))
     PICO.append(c)
+_bl = rgba('personaje/pico/parpadeo.png')
+PICO_BLINK = Image.new('RGBA', (620, 760))
+PICO_BLINK.alpha_composite(_bl, (10, 0))
+
+
+def blinking(t):
+    """short blink roughly every 3-5 s"""
+    period = 3.9
+    ph = (t + 1.7 * math.sin(t / 7.3)) % period
+    return ph < 0.13
+
+
 STAND_H = 640                      # on-screen height of standing Nocto
 S_PICO = STAND_H / 740
 S_POSE = STAND_H / 528
@@ -281,7 +293,8 @@ def render_part(seg, lt):
         frame = bg_frame(im, z, *sh.get('focus', (0.5, 0.45)))
         fi = int(lt * FPS)
         lvl = seg['mouth'][fi] if fi < len(seg['mouth']) else 0
-        put_char(frame, PICO[lvl], 'pico%d' % lvl, S_PICO * 0.55, lt, p0, anchor=(190, H + 8), bob=2 * (lvl > 0))
+        im_t, key_t = (PICO_BLINK, 'blink') if blinking(lt) else (PICO[lvl], 'pico%d' % lvl)
+        put_char(frame, im_t, key_t, S_PICO * 0.55, lt, p0, anchor=(190, H + 8), bob=2 * (lvl > 0))
         if sh.get('card'):
             put_card(frame, sh['card'], lt, p0 + sh.get('cd', 0.6), p1 - 0.15, accent=sh.get('accent', False),
                      pos=(1180, 930))
@@ -298,7 +311,8 @@ def render_part(seg, lt):
             fi = int(lt * FPS)
             lvl = seg['mouth'][fi] if fi < len(seg['mouth']) else 0
             t_switch = rend if react else p0
-            put_char(frame, PICO[lvl], 'pico%d' % lvl, S_PICO, lt, t_switch if react else -9,
+            im_t, key_t = (PICO_BLINK, 'blink') if blinking(lt) else (PICO[lvl], 'pico%d' % lvl)
+            put_char(frame, im_t, key_t, S_PICO, lt, t_switch if react else -9,
                      bob=3 * (lvl > 0))
     if sh.get('card'):
         put_card(frame, sh['card'], lt, p0 + sh.get('cd', 0.35), p1 - 0.15, accent=sh.get('accent', False))
@@ -373,20 +387,40 @@ if __name__ == '__main__':
     import wave
     with wave.open(wav, 'wb') as wf:
         wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR); wf.writeframes(pcm)
+    if '--chunk' in sys.argv:
+        pass
     if '--frames' in sys.argv:  # just dump a few still frames for checking
         for tt in map(float, sys.argv[sys.argv.index('--frames') + 1].split(',')):
             render(tt).save(os.path.join(VID, f'_frame_{tt:.1f}.jpg'), quality=85)
         sys.exit()
-    ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
-                           '-r', str(FPS), '-i', '-', '-i', wav, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
-                           '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out],
-                          stdin=subprocess.PIPE)
     n = int(TOTAL * FPS)
-    for f in range(n):
-        ff.stdin.write(render(f / FPS).tobytes())
-        if f % 600 == 0:
-            print(f'{f}/{n}', flush=True)
-    ff.stdin.close()
-    ff.wait()
-    os.remove(wav)
+    N = int(sys.argv[sys.argv.index('--jobs') + 1]) if '--jobs' in sys.argv else 4
+    if '--chunk' in sys.argv:  # worker: render one slice of frames, video only
+        k = int(sys.argv[sys.argv.index('--chunk') + 1])
+        a, b = n * k // N, n * (k + 1) // N
+        ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
+                               '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
+                               '-threads', '1', '-pix_fmt', 'yuv420p', os.path.join(VID, f'_chunk{k}.mp4')],
+                              stdin=subprocess.PIPE)
+        for f in range(a, b):
+            ff.stdin.write(render(f / FPS).tobytes())
+            if (f - a) % 300 == 0:
+                print(f'trozo {k}: {f - a}/{b - a}', flush=True)
+        ff.stdin.close()
+        ff.wait()
+        sys.exit()
+    procs = [subprocess.Popen([sys.executable, '-u', __file__, sys.argv[1], '--chunk', str(k), '--jobs', str(N)]
+                              + (['--preview', str(PREVIEW)] if PREVIEW else [])) for k in range(N)]
+    for p in procs:
+        p.wait()
+    lst = os.path.join(VID, '_chunks.txt')
+    open(lst, 'w').write(''.join(f"file '_chunk{k}.mp4'\n" for k in range(N)))
+    extra = []
+    mus = os.path.join(VID, 'musica.mp3')
+    sfx = os.path.join(VID, '_sfx.wav')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', wav,
+                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], check=True)
+    for k in range(N):
+        os.remove(os.path.join(VID, f'_chunk{k}.mp4'))
+    os.remove(lst)
     print('listo:', out)

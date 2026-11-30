@@ -31,7 +31,7 @@ PLAN = [
         dict(card='La Luna: reloj y brújula de muchos animales'),
         dict(img='corales', card='Gran Barrera de Coral: los corales se reproducen después de la luna llena'),
         dict(img='tortugas', focus=(0.5, 0.7), card='Tortugas bebé: buscan el horizonte más brillante'),
-        dict(card='Escarabajos: se guían con la Luna y las estrellas'),
+        dict(img='escarabajo', focus=(0.6, 0.6), card='Escarabajos: se guían con la Luna y las estrellas'),
         dict(r=('expr', 'asustado'), rd='all'),
         dict(r=('pose', 'explicando'), rd=2.2, card='¡Suscríbete!', accent=True),
     ]),

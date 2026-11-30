@@ -1,0 +1,380 @@
+"""Render a Nocto Explica video from narration parts + a shot plan.
+
+usage: python3 animar.py videos/01_luna [--preview N_PARTS]
+"""
+import json, subprocess, sys, math, os
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+VID = os.path.join(ROOT, sys.argv[1])
+PREVIEW = int(sys.argv[sys.argv.index('--preview') + 1]) if '--preview' in sys.argv else None
+FPS, W, H, SR = 30, 1920, 1080, 44100
+sys.path.insert(0, VID)
+from plan import PLAN, TITLE, END  # noqa: E402
+
+FB = '/usr/share/fonts/opentype/inter/InterDisplay-Black.otf'
+FX = '/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf'
+NAVY, ORANGE, LAV = (34, 37, 78), (226, 118, 44), (226, 223, 247)
+
+
+def P(*a):
+    return os.path.join(ROOT, *a)
+
+
+def rgba(path):
+    im = Image.open(P(path)).convert('RGBA')
+    if 'personaje' in path:  # soften the whitish halo left around the lantern glow
+        a = np.array(im).astype(float)
+        r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
+        warm = (b < r - 20) & (np.minimum(np.minimum(r, g), b) > 150)
+        wh = np.clip((np.minimum(np.minimum(r, g), b) - 150) / 90, 0, 1)
+        a[..., 3] = np.where(warm, al * (1 - 0.85 * wh), al)
+        im = Image.fromarray(a.astype(np.uint8), 'RGBA')
+    return im
+
+
+# ---------- assets ----------
+BG = {
+    'e': rgba('escenarios/estudio.png'),
+    's': rgba('escenarios/estudio_sin_luna.png'),
+    'o': rgba('escenarios/observatorio.png'),
+    'm': rgba('escenarios/fondo_miniaturas.png'),
+}
+PICO_SHIFT = {'pico_0_cerrado': 0, 'pico_1_poco': -4, 'pico_2_medio': 0, 'pico_3_abierto': 4}
+PICO = []
+for k, dx in PICO_SHIFT.items():
+    im = rgba(f'personaje/pico/{k}.png')
+    c = Image.new('RGBA', (620, 760))
+    c.alpha_composite(im, (10 + dx, 0))
+    PICO.append(c)
+STAND_H = 640                      # on-screen height of standing Nocto
+S_PICO = STAND_H / 740
+S_POSE = STAND_H / 528
+S_EXPR = 1.65
+ANCHOR = (430, 1045)               # feet position (bottom centre)
+
+
+def pose(name):
+    return rgba(f'personaje/poses/{name}.png')
+
+
+def expr(name):
+    return rgba(f'personaje/expresiones/{name}.png')
+
+
+_cache = {}
+
+
+def scaled(key, im, sx, sy):
+    k = (key, round(sx, 3), round(sy, 3))
+    if k not in _cache:
+        if len(_cache) > 400:
+            _cache.clear()
+        _cache[k] = im.resize((max(1, int(im.width * sx)), max(1, int(im.height * sy))), Image.BILINEAR)
+    return _cache[k]
+
+
+def font(path, size):
+    return ImageFont.truetype(path, size)
+
+
+def wrap(draw, text, f, maxw):
+    lines = []
+    for para in text.split('\n'):
+        cur = ''
+        for w_ in para.split(' '):
+            t = (cur + ' ' + w_).strip()
+            if draw.textlength(t, font=f) <= maxw:
+                cur = t
+            else:
+                lines.append(cur)
+                cur = w_
+        lines.append(cur)
+    return lines
+
+
+def make_card(text, accent=False):
+    big = text.startswith('!')
+    text = text.lstrip('!')
+    f = font(FB if big else FX, 78 if big else 50)
+    tmp = ImageDraw.Draw(Image.new('RGB', (10, 10)))
+    lines = wrap(tmp, text, f, 660)
+    lh = int(f.size * 1.22)
+    w = int(max(tmp.textlength(l, font=f) for l in lines)) + 110
+    h = lh * len(lines) + 70
+    im = Image.new('RGBA', (w + 16, h + 16))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((10, 12, w + 10, h + 12), 34, fill=(0, 0, 0, 90))
+    fill = ORANGE + (245,) if accent else LAV + (240,)
+    d.rounded_rectangle((0, 0, w, h), 34, fill=fill, outline=NAVY + (255,), width=5)
+    if not accent:
+        d.rounded_rectangle((26, 30, 38, h - 30), 6, fill=ORANGE + (255,))
+    for i, l in enumerate(lines):
+        d.text((62 if not accent else 55, 34 + i * lh), l, font=f, fill=(255, 255, 255) if accent else NAVY)
+    return im
+
+
+# ---------- audio ----------
+def load_audio(fn):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', fn, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'],
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32)
+
+
+def para_bounds(audio, text):
+    """Estimate paragraph start times: proportional to characters, snapped to pauses."""
+    paras = text.split('\n\n')
+    dur = len(audio) / SR
+    hop = int(SR * 0.02)
+    rms = np.sqrt(np.convolve(audio ** 2, np.ones(hop) / hop, 'same')[::hop])
+    quiet = rms < 0.03 * np.percentile(rms, 95)
+    sil, i = [], 0
+    while i < len(quiet):
+        if quiet[i]:
+            j = i
+            while j < len(quiet) and quiet[j]:
+                j += 1
+            if (j - i) * 0.02 >= 0.28:
+                sil.append(((i + j) / 2 * 0.02, (j - i) * 0.02))
+            i = j
+        else:
+            i += 1
+    total = sum(len(p) for p in paras)
+    starts, acc = [0.0], 0
+    for p in paras[:-1]:
+        acc += len(p)
+        est = acc / total * dur
+        cands = [s for s in sil if abs(s[0] - est) < 2.2 and s[0] > starts[-1] + 0.5]
+        if cands:
+            est = max(cands, key=lambda s: s[1] - abs(s[0] - est) * 0.35)[0]
+        starts.append(est)
+    return starts
+
+
+def mouth_levels(audio):
+    n = int(len(audio) / SR * FPS) + 1
+    win = int(SR * 0.045)
+    lv = np.zeros(n, int)
+    env = np.array([np.sqrt(np.mean(audio[max(0, int(i * SR / FPS) - win // 2): int(i * SR / FPS) + win // 2] ** 2) + 1e-12)
+                    for i in range(n)])
+    ref = np.percentile(env, 92) + 1e-9
+    e = env / ref
+    lv[e > 0.10] = 1
+    lv[e > 0.35] = 2
+    lv[e > 0.65] = 3
+    # small smoothing so the beak does not flicker
+    sm = lv.copy()
+    for i in range(1, n - 1):
+        sm[i] = sorted(lv[i - 1:i + 2])[1]
+    return sm
+
+
+# ---------- timeline ----------
+texts = json.load(open(os.path.join(VID, 'guion.json')))
+parts = PLAN[:PREVIEW] if PREVIEW else PLAN
+segs, t = [], 0.6
+for i, spec in enumerate(parts):
+    a = load_audio(os.path.join(VID, 'audio', f'parte{i + 1}.mp3'))
+    st = para_bounds(a, texts[i])
+    assert len(st) == len(spec['shots']), (i, len(st), len(spec['shots']))
+    seg = dict(kind='part', i=i, start=t, audio=a, dur=len(a) / SR + spec.get('tail', 0.45),
+               adur=len(a) / SR, pstart=st, spec=spec, mouth=mouth_levels(a))
+    segs.append(seg)
+    t += seg['dur']
+    if i == 0 and TITLE:
+        segs.append(dict(kind='title', start=t, dur=TITLE['dur']))
+        t += TITLE['dur']
+if not PREVIEW and END:
+    segs.append(dict(kind='end', start=t, dur=END['dur']))
+    t += END['dur']
+TOTAL = t + 0.3
+print('duración total: %.1f s' % TOTAL, flush=True)
+
+CARDS = {}
+
+
+def card(text, accent=False):
+    if (text, accent) not in CARDS:
+        CARDS[(text, accent)] = make_card(text, accent)
+    return CARDS[(text, accent)]
+
+
+# ---------- drawing helpers ----------
+def bg_frame(name_or_img, zoom, cx=0.5, cy=0.5, dark=0.0, blur=0):
+    im = BG[name_or_img] if isinstance(name_or_img, str) else name_or_img
+    cw, ch = W / zoom, H / zoom
+    x0 = (W - cw) * cx
+    y0 = (H - ch) * cy
+    f = im.resize((W, H), Image.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch))
+    if blur:
+        f = f.filter(ImageFilter.BoxBlur(blur))
+    if dark > 0:
+        f = Image.blend(f, Image.new('RGBA', (W, H), (10, 12, 35, 255)), dark)
+    return f
+
+
+def ease(x):
+    x = min(max(x, 0), 1)
+    return 1 - (1 - x) ** 3
+
+
+def pop(lt, t0, d=0.18):
+    """scale factor for a pop-in starting at t0"""
+    x = (lt - t0) / d
+    if x < 0 or x > 1.6:
+        return 1.0
+    return 0.9 + 0.1 * ease(x) + 0.04 * math.sin(min(x, 1.6) / 1.6 * math.pi)
+
+
+def put_char(frame, im, key, scale, lt, t0, anchor=ANCHOR, breathe=True, bob=0.0):
+    s = scale * pop(lt, t0)
+    sy = s * (1 + (0.012 * math.sin(2 * math.pi * lt / 2.4) if breathe else 0))
+    c = scaled(key, im, s, sy)
+    x = int(anchor[0] - c.width / 2)
+    y = int(anchor[1] - c.height - bob)
+    frame.paste(c, (x, y), c)
+
+
+def put_card(frame, text, lt, t0, t1, accent=False, pos=None):
+    if not (t0 <= lt <= t1):
+        return
+    c = card(text, accent)
+    a_in = ease((lt - t0) / 0.25)
+    a_out = ease((t1 - lt) / 0.2)
+    a = min(a_in, a_out)
+    s = 0.85 + 0.15 * a_in
+    cs = c.resize((int(c.width * s), int(c.height * s)), Image.BILINEAR)
+    if a < 1:
+        al = cs.getchannel('A').point(lambda v: int(v * a))
+        cs.putalpha(al)
+    px, py = pos or (1430, 330)
+    frame.alpha_composite(cs, (int(px - cs.width / 2), int(py - cs.height / 2 + (1 - a_in) * 30)))
+
+
+# ---------- renderers ----------
+def render_part(seg, lt):
+    spec = seg['spec']
+    shots = spec['shots']
+    ps = seg['pstart'] + [seg['dur'] + 1]
+    k = max(j for j in range(len(shots)) if ps[j] <= lt)
+    sh = shots[k]
+    p0, p1 = ps[k], min(ps[k + 1], seg['dur'])
+    bgname = sh.get('bg', spec.get('bg', 'e'))
+    # moon events
+    if bgname == 'e' and 'moon' in spec:
+        mt0, mt1, direction = spec['moon']
+        if mt0 < 0:
+            mt0, mt1 = seg['adur'] + mt0, seg['adur'] + mt1
+        x = ease((lt - mt0) / (mt1 - mt0))
+        x = x if direction == 'out' else 1 - x
+        if x > 0:
+            bgname = Image.blend(BG['e'], BG['s'], x)
+    react = sh.get('r')
+    rd = sh.get('rd', 2.6)
+    rend = p1 if rd == 'all' else min(p0 + rd, p1)
+    in_react = react is not None and p0 <= lt < rend
+    if react and react[0] == 'expr' and in_react:
+        frame = bg_frame(bgname, 1.32, 0.25, 0.55, dark=0.35, blur=3)
+        put_char(frame, expr(react[1]), 'e_' + react[1], S_EXPR, lt, p0, anchor=(560, H + 40), breathe=True)
+    else:
+        zoom = 1.0 + 0.045 * (lt / seg['dur'])
+        frame = bg_frame(bgname, zoom, 0.3 if seg['i'] % 2 else 0.6, 0.6, dark=sh.get('dark', 0))
+        if in_react:
+            put_char(frame, pose(react[1]), 'p_' + react[1], S_POSE, lt, p0)
+        else:
+            fi = int(lt * FPS)
+            lvl = seg['mouth'][fi] if fi < len(seg['mouth']) else 0
+            t_switch = rend if react else p0
+            put_char(frame, PICO[lvl], 'pico%d' % lvl, S_PICO, lt, t_switch if react else -9,
+                     bob=3 * (lvl > 0))
+    if sh.get('card'):
+        put_card(frame, sh['card'], lt, p0 + sh.get('cd', 0.35), p1 - 0.15, accent=sh.get('accent', False))
+    # after-audio reaction (e.g. scared after the moon vanishes)
+    if spec.get('after') and lt > seg['adur'] - 0.1:
+        frame = bg_frame(bgname, 1.0 + 0.045 * (lt / seg['dur']), 0.3 if seg['i'] % 2 else 0.6, 0.6)
+        put_char(frame, pose(spec['after']), 'p_' + spec['after'], S_POSE, lt, seg['adur'] - 0.1)
+    return frame
+
+
+TITLE_IMG = None
+
+
+def render_title(seg, lt):
+    frame = bg_frame('m', 1.0 + 0.03 * lt / seg['dur'])
+    d = ImageDraw.Draw(frame)
+    y = 250
+    for i, (txt, col, size) in enumerate(TITLE['lines']):
+        f = font(FB, size)
+        a = ease((lt - 0.15 * i) / 0.35)
+        if a <= 0:
+            continue
+        x = 140 - (1 - a) * 80
+        d.text((x, y), txt, font=f, fill=col, stroke_width=10, stroke_fill=NAVY)
+        y += int(size * 1.12)
+    put_char(frame, expr(TITLE['expr']), 'e_' + TITLE['expr'], 1.55, lt, 0.2, anchor=(1590, H + 30))
+    return frame
+
+
+def render_end(seg, lt):
+    frame = bg_frame('s', 1.04, dark=0.45)
+    d = ImageDraw.Draw(frame)
+    for i, (txt, col, size, y) in enumerate(END['lines']):
+        f = font(FB, size)
+        w = d.textlength(txt, font=f)
+        d.text(((W - w) / 2, y), txt, font=f, fill=col, stroke_width=8, stroke_fill=NAVY)
+    put_char(frame, pose(END['pose']), 'p_' + END['pose'], S_POSE * 0.95, lt, 0.1,
+             anchor=(W / 2, 1020), bob=14 * math.sin(lt * 2.2))
+    return frame
+
+
+def render(t):
+    seg = None
+    for s in segs:
+        if s['start'] <= t < s['start'] + s['dur']:
+            seg = s
+    if seg is None:
+        if t < segs[0]['start']:
+            seg, lt = segs[0], 0.0
+        else:
+            seg, lt = segs[-1], segs[-1]['dur'] - 1e-3
+    else:
+        lt = t - seg['start']
+    fr = {'part': render_part, 'title': render_title, 'end': render_end}[seg['kind']](seg, lt)
+    # global fades
+    fade = min(ease(t / 0.6), ease((TOTAL - t) / 1.0))
+    if fade < 1:
+        fr = Image.blend(Image.new('RGBA', (W, H), (0, 0, 0, 255)), fr, fade)
+    return fr.convert('RGB')
+
+
+if __name__ == '__main__':
+    out = os.path.join(VID, 'preview.mp4' if PREVIEW else 'video_final.mp4')
+    # audio track
+    track = np.zeros(int(TOTAL * SR) + SR, np.float32)
+    for s in segs:
+        if s['kind'] == 'part':
+            i0 = int(s['start'] * SR)
+            track[i0:i0 + len(s['audio'])] += s['audio']
+    wav = os.path.join(VID, '_track.wav')
+    pcm = (np.clip(track, -1, 1) * 32767).astype('<i2').tobytes()
+    import wave
+    with wave.open(wav, 'wb') as wf:
+        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR); wf.writeframes(pcm)
+    if '--frames' in sys.argv:  # just dump a few still frames for checking
+        for tt in map(float, sys.argv[sys.argv.index('--frames') + 1].split(',')):
+            render(tt).save(os.path.join(VID, f'_frame_{tt:.1f}.jpg'), quality=85)
+        sys.exit()
+    ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
+                           '-r', str(FPS), '-i', '-', '-i', wav, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
+                           '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out],
+                          stdin=subprocess.PIPE)
+    n = int(TOTAL * FPS)
+    for f in range(n):
+        ff.stdin.write(render(f / FPS).tobytes())
+        if f % 600 == 0:
+            print(f'{f}/{n}', flush=True)
+    ff.stdin.close()
+    ff.wait()
+    os.remove(wav)
+    print('listo:', out)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DreamLabs Instagram</title>
+<title>DM Lab</title>
 <meta name="description" content="DreamLabs: material de laboratorio, cristalería y equipo para QFB, Biología, Ingeniería Química e Ingeniería Biomédica. Entrega inmediata y pedidos por DM de Instagram.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,6 +48,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 header.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(14px)}
 .top .wrap{display:flex;align-items:center;gap:16px;height:66px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:Fraunces,serif;font-weight:800;font-size:23px;color:var(--brand);letter-spacing:.3px}
+.logo .tag{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--brand);color:var(--brand-ink);padding:3px 8px;border-radius:999px;transform:rotate(-4deg)}
 .logo svg{width:30px;height:30px;animation:spin 14s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 nav.links{margin-left:auto;display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);padding:5px;border-radius:999px}
@@ -55,6 +56,9 @@ nav.links a{text-decoration:none;color:var(--muted);font-weight:500;font-size:14
 nav.links a:hover{color:var(--ink);background:var(--surface-2)}
 .ig-top{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--brand)}
 .ig-top svg{width:20px;height:20px}
+.ig-top,.wa-top{flex:none}
+.pill b{white-space:nowrap}
+@media (max-width:420px){.logo{font-size:20px;gap:7px}.logo .tag{font-size:10px;padding:2px 6px}}
 .wa-top{display:inline-flex;align-items:center;gap:8px;background:#25d366;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;box-shadow:0 10px 20px -12px rgba(37,211,102,.9)}
 .ig-dm{background:linear-gradient(45deg,#f09433,#dc2743 50%,#bc1888);box-shadow:0 10px 20px -12px rgba(220,39,67,.9)}
 .wa-top svg{width:18px;height:18px}
@@ -254,7 +258,7 @@ footer small{color:#9c8fc7;display:block;margin-top:10px}
   <div class="wrap">
     <a class="logo" href="#inicio" aria-label="DreamLabs inicio">
       <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><ellipse cx="24" cy="24" rx="20" ry="8"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(120 24 24)"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg>
-      DreamLabs
+      DreamLabs <span class="tag">DM Lab</span>
     </a>
     <nav class="links">
       <a href="#catalogo">Catálogo</a>
@@ -400,8 +404,8 @@ footer small{color:#9c8fc7;display:block;margin-top:10px}
 <footer>
   <div class="wrap">
     <div>
-      <div class="huge">DreamLabs</div>
-      <small>Todo el material que necesites · Cristalería y equipo</small>
+      <div class="huge">DM Lab</div>
+      <small>by DreamLabs · Todo el material que necesites · Pedidos por DM</small>
     </div>
     <a class="btn brand" href="https://www.instagram.com/_.dreamlabs._/" target="_blank" rel="noopener">Síguenos @_.dreamlabs._</a>
   </div>

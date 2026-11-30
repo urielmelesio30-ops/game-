@@ -12,8 +12,8 @@ PLAN = [
         dict(gesto='abrir', beats=[('hora', dict(diag='contador', modo='0-0'))]),
     ]),
     # 2. presentación
-    dict(bg='s', walkin=2.0, shots=[
-        dict(r=('pose', 'explicando'), rd=4.2, card='!Nocto Explica', cd=2.1),
+    dict(bg='s', shots=[
+        dict(intro=True),
         dict(r=('expr', 'riendo'), rd=2.6, beats=[
             ('hasta', dict(img='buho_real', card='¡Hasta los búhos dormimos!')),
             ('casi', dict(img='buho_real', zoom=1.3, focus=(0.45, 0.35))),
@@ -141,9 +141,9 @@ PLAN = [
 ]
 
 TITLE = dict(dur=3.0, expr='sorprendido', lines=[
-    ('¿QUÉ LE PASA', WHITE, 120),
-    ('A TU CUERPO', WHITE, 120),
-    ('SI NO DUERMES?', ORANGE, 150),
+    ('¿QUÉ LE PASA', WHITE, 110),
+    ('A TU CUERPO', WHITE, 110),
+    ('SI NO DUERMES?', ORANGE, 128),
 ])
 
 END = dict(dur=8.0, pose='dormido', lines=[

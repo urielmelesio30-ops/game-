@@ -738,6 +738,73 @@ def zzz(frame, lt, x, y):
                stroke_width=5, stroke_fill=(34, 37, 78, a))
 
 
+# ---------- animated channel intro (logo) ----------
+def draw_intro(frame_unused, seg, sh, lt, p0, p1):
+    t = lt - p0
+    fr = SPACE.copy()
+    # glowing halo behind Nocto
+    g = GLOW.resize((900, 900), Image.BILINEAR)
+    k = ease(t / 0.8)
+    g.putalpha(g.getchannel('A').point(lambda v: int(v * k * (0.85 + 0.15 * math.sin(t * 4)))))
+    fr.alpha_composite(g, (W // 2 - 450, 330))
+    # rotating light rays
+    rays = Image.new('RGBA', (W, H))
+    rd_ = ImageDraw.Draw(rays)
+    cx, cy = W / 2, 760
+    for i in range(14):
+        a = math.radians(i * 360 / 14 + t * 18)
+        rd_.polygon([(cx, cy), (cx + 1400 * math.cos(a - 0.05), cy + 1400 * math.sin(a - 0.05)),
+                     (cx + 1400 * math.cos(a + 0.05), cy + 1400 * math.sin(a + 0.05))], fill=(255, 200, 120, int(22 * k)))
+    fr.alpha_composite(rays)
+    d = ImageDraw.Draw(fr)
+    # Nocto flies in from the left, then lands and talks/waves
+    land = 0.9
+    if t < land:
+        x = -300 + (W / 2 + 300) * ease(t / land)
+        y = 1000 - 60 * math.sin(t / land * math.pi)
+        im = pose('volando')
+        c = scaled('p_volando_intro', im, S_POSE * 0.95, S_POSE * 0.95)
+        fr.paste(c, (int(x - c.width / 2), int(y - c.height)), c)
+    else:
+        sh2 = dict(sh, gesto='saludo')
+        draw_rig(fr, seg, sh2, lt, p0 + land, p1, p0 + land, scale=0.95, anchor=(W / 2, 1060))
+    # letters of NOCTO drop in one by one
+    f1 = font(FB, 210)
+    word = 'NOCTO'
+    widths = [d.textlength(ch, font=f1) for ch in word]
+    x = W / 2 - (sum(widths) + 12 * (len(word) - 1)) / 2
+    for i, ch in enumerate(word):
+        ti = t - 0.35 - i * 0.12
+        if ti > 0:
+            yb = 210 - 260 * (1 - ease(ti / 0.35)) + (18 * math.sin(ti * 14) * math.exp(-ti * 5) if ti > 0.35 else 0)
+            d.text((x, yb), ch, font=f1, fill=(255, 255, 255), stroke_width=14, stroke_fill=(20, 22, 50), anchor='lm')
+        x += widths[i] + 12
+    # EXPLICA slides in
+    te = t - 1.15
+    if te > 0:
+        a = ease(te / 0.4)
+        f2 = font(FB, 110)
+        txt = 'E X P L I C A'
+        wd = d.textlength(txt, font=f2)
+        bx = W / 2 - wd / 2 - 40
+        d.rounded_rectangle((bx - (1 - a) * 200, 300, bx + wd + 80 - (1 - a) * 200, 430), 30, fill=(240, 128, 50))
+        d.text((W / 2 - (1 - a) * 200, 365), txt, font=f2, fill=(255, 255, 255), stroke_width=8,
+               stroke_fill=(20, 22, 50), anchor='mm')
+    # sparkle burst when the logo completes
+    tb = t - 1.15
+    if 0 < tb < 1.2:
+        rng = np.random.default_rng(9)
+        for i in range(36):
+            ang = rng.uniform(0, 6.283)
+            sp = rng.uniform(300, 800)
+            px = W / 2 + math.cos(ang) * sp * ease(tb / 1.2)
+            py = 300 + math.sin(ang) * sp * 0.6 * ease(tb / 1.2)
+            r = 7 * (1 - tb / 1.2)
+            d.ellipse((px - r, py - r, px + r, py + r), fill=(255, 220, 150))
+    sparkles(fr, lt)
+    return fr
+
+
 def support_image(name):
     if name in APOYO:
         return APOYO[name]
@@ -922,6 +989,8 @@ def render_part(seg, lt):
     rend = p1 if rd == 'all' else min(p0 + rd, p1)
     in_react = react is not None and p0 <= lt < rend
     card_t = p0 + sh.get('cd', 0.6 if sh.get('img') else 0.35) if sh.get('card') else None
+    if sh.get('intro'):
+        return draw_intro(None, seg, sh, lt, p0, p1)
     if sh.get('img') or sh.get('diag'):
         if sh.get('img'):
             im = support_image(sh['img'])
@@ -1044,6 +1113,8 @@ def sound_events():
             spec = s['spec']
             for k, sh in enumerate(spec['shots']):
                 t0 = s['start'] + s['pstart'][k]
+                if sh.get('intro'):
+                    ev += [(t0, 'whoosh', 0.4), (t0 + 1.15, 'titulo', 0.5), (t0 + 1.2, 'campanita', 0.35)]
                 if sh.get('img'):
                     ev.append((t0, 'aparece', 0.30))
                 elif sh.get('r'):

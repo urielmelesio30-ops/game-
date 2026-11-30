@@ -374,19 +374,103 @@ def render(t):
     return fr.convert('RGB')
 
 
-if __name__ == '__main__':
-    out = os.path.join(VID, 'preview.mp4' if PREVIEW else 'video_final.mp4')
-    # audio track
-    track = np.zeros(int(TOTAL * SR) + SR, np.float32)
+
+# ---------- sound: music + effects ----------
+def load_st(fn):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', fn, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'],
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).reshape(-1, 2)
+
+
+def sound_events():
+    ev = []
+    for s in segs:
+        if s['kind'] == 'title':
+            ev.append((s['start'], 'titulo', 0.55))
+        elif s['kind'] == 'end':
+            ev.append((s['start'] + 0.2, 'final', 0.5))
+        elif s['kind'] == 'part':
+            spec = s['spec']
+            for k, sh in enumerate(spec['shots']):
+                t0 = s['start'] + s['pstart'][k]
+                if sh.get('img'):
+                    ev.append((t0, 'aparece', 0.30))
+                elif sh.get('r'):
+                    ev.append((t0, 'pop', 0.45))
+                if sh.get('card'):
+                    tc = t0 + sh.get('cd', 0.6 if sh.get('img') else 0.35)
+                    big = sh['card'].startswith('!') or sh.get('accent')
+                    ev.append((tc, 'campanita' if big else 'whoosh', 0.35 if big else 0.22))
+            if 'moon' in spec:
+                m0 = spec['moon'][0]
+                tm = s['start'] + (s['adur'] + m0 if m0 < 0 else s['pstart'][1])
+                ev.append((tm, 'magia' if spec['moon'][2] == 'out' else 'aparece', 0.6))
+            if spec.get('after'):
+                ev.append((s['start'] + s['adur'] - 0.1, 'pop', 0.45))
+    return ev
+
+
+def build_audio(path):
+    n = int(TOTAL * SR) + SR
+    voice = np.zeros(n, np.float32)
     for s in segs:
         if s['kind'] == 'part':
             i0 = int(s['start'] * SR)
-            track[i0:i0 + len(s['audio'])] += s['audio']
-    wav = os.path.join(VID, '_track.wav')
-    pcm = (np.clip(track, -1, 1) * 32767).astype('<i2').tobytes()
+            voice[i0:i0 + len(s['audio'])] += s['audio']
+    mix = np.repeat(voice[:, None], 2, 1)
+    mfile = P('musica', 'noche_misteriosa.mp3')
+    if os.path.exists(mfile):
+        m = load_st(mfile)
+        xf = int(SR * 3)
+        fade = np.linspace(0, 1, xf)[:, None]
+        loop = m.copy()
+        while len(loop) < n:
+            nxt = m.copy()
+            loop[-xf:] = loop[-xf:] * (1 - fade) + nxt[:xf] * fade
+            loop = np.concatenate([loop, nxt[xf:]])
+        loop = loop[:n] / (np.abs(m).max() + 1e-9)
+        # duck the music under the voice
+        hop = int(SR * 0.05)
+        env = np.sqrt(np.convolve(voice ** 2, np.ones(hop) / hop, 'same'))
+        talking = (env > 0.01).astype(float)
+        k = np.ones(int(SR * 0.4)) / int(SR * 0.4)
+        talking = np.clip(np.convolve(talking, k, 'same') * 1.5, 0, 1)
+        gain = 0.30 - 0.20 * talking            # ~-20 dB under voice, louder in pauses
+        t = np.arange(n) / SR
+        gain *= np.clip(t / 1.5, 0, 1) * np.clip((TOTAL - t) / 3.0, 0, 1)
+        mix += loop * gain[:, None]
+    for tt, name, vol in sound_events():
+        f = P('efectos', name + '.mp3')
+        if not os.path.exists(f):
+            continue
+        e = load_st(f)
+        e = e / (np.abs(e).max() + 1e-9) * vol
+        i0 = int(tt * SR)
+        e = e[:max(0, n - i0)]
+        mix[i0:i0 + len(e)] += e
+    peak = np.abs(mix).max()
+    if peak > 0.98:
+        mix *= 0.98 / peak
     import wave
-    with wave.open(wav, 'wb') as wf:
-        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR); wf.writeframes(pcm)
+    with wave.open(path, 'wb') as wf:
+        wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
+        wf.writeframes((mix * 32767).astype('<i2').tobytes())
+
+
+if __name__ == '__main__':
+    out = os.path.join(VID, 'preview.mp4' if PREVIEW else 'video_final.mp4')
+    wav = os.path.join(VID, '_track.wav')
+    if '--chunk' not in sys.argv and '--frames' not in sys.argv:
+        build_audio(wav)
+    if '--audio' in sys.argv:  # only remix sound onto an existing render
+        tmp = out.replace('.mp4', '_tmp.mp4')
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', out, '-i', wav, '-map', '0:v', '-map', '1:a',
+                        '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', tmp],
+                       check=True)
+        os.replace(tmp, out)
+        os.remove(wav)
+        print('audio listo:', out)
+        sys.exit()
     if '--chunk' in sys.argv:
         pass
     if '--frames' in sys.argv:  # just dump a few still frames for checking
@@ -419,7 +503,7 @@ if __name__ == '__main__':
     mus = os.path.join(VID, 'musica.mp3')
     sfx = os.path.join(VID, '_sfx.wav')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-i', wav,
-                    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], check=True)
+                    '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], check=True)
     for k in range(N):
         os.remove(os.path.join(VID, f'_chunk{k}.mp4'))
     os.remove(lst)

@@ -64,6 +64,7 @@ def expr(name):
 
 
 _cache = {}
+APOYO = {}
 
 
 def scaled(key, im, sx, sy):
@@ -274,6 +275,17 @@ def render_part(seg, lt):
     rd = sh.get('rd', 2.6)
     rend = p1 if rd == 'all' else min(p0 + rd, p1)
     in_react = react is not None and p0 <= lt < rend
+    if sh.get('img'):
+        im = APOYO.setdefault(sh['img'], rgba(f"escenarios/apoyo/{sh['img']}.png"))
+        z = 1.04 + 0.10 * (lt - p0) / max(p1 - p0, 1)
+        frame = bg_frame(im, z, *sh.get('focus', (0.5, 0.45)))
+        fi = int(lt * FPS)
+        lvl = seg['mouth'][fi] if fi < len(seg['mouth']) else 0
+        put_char(frame, PICO[lvl], 'pico%d' % lvl, S_PICO * 0.55, lt, p0, anchor=(190, H + 8), bob=2 * (lvl > 0))
+        if sh.get('card'):
+            put_card(frame, sh['card'], lt, p0 + sh.get('cd', 0.6), p1 - 0.15, accent=sh.get('accent', False),
+                     pos=(1180, 930))
+        return frame
     if react and react[0] == 'expr' and in_react:
         frame = bg_frame(bgname, 1.32, 0.25, 0.55, dark=0.35, blur=3)
         put_char(frame, expr(react[1]), 'e_' + react[1], S_EXPR, lt, p0, anchor=(560, H + 40), breathe=True)

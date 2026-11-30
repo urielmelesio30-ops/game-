@@ -1,5 +1,5 @@
 import json,sys,urllib.request,subprocess
-VOICE='NWqMOQLlMBaUbjKYdhbW'
+VOICE="NWqMOQLlMBaUbjKYdhbW"
 parts=json.load(open(sys.argv[1])); out=sys.argv[2]
 print('caracteres:',sum(len(p) for p in parts))
 for i,t in enumerate(parts):

@@ -334,6 +334,255 @@ def shake(frame, lt, t0, dur=0.6, amp=14):
     return out
 
 
+# ---------- word timing, beats and subtitles ----------
+import unicodedata
+
+
+def norm(w):
+    w = unicodedata.normalize('NFD', w.lower())
+    return ''.join(c for c in w if c.isalnum() and unicodedata.category(c) != 'Mn')
+
+
+def prepare_seg(seg, text):
+    i = seg['i']
+    tf = os.path.join(VID, 'tiempos', f'parte{i + 1}.json')
+    spec = seg['spec']
+    words = []
+    if os.path.exists(tf):
+        d = json.load(open(tf))
+        chars = d['characters']
+        paras = text.split('\n\n')
+        st, pos = [], 0
+        for p in paras:
+            idx = text.index(p, pos)
+            j = idx
+            while j < len(chars) and not chars[j]['text'].strip():
+                j += 1
+            st.append(chars[j]['start'] if st else 0.0)
+            pos = idx + len(p)
+        seg['pstart'] = st
+        words = [(w['text'].strip(), w['start'], w['end']) for w in d['words'] if w['text'].strip()]
+    seg['words'] = words
+    # flatten shots with beats
+    flat = []
+    for k, sh in enumerate(spec['shots']):
+        base = {kk: v for kk, v in sh.items() if kk != 'beats'}
+        flat.append([seg['pstart'][k], base, k])
+        for kw, bspec in sh.get('beats', []):
+            tb = None
+            for wt, ws, we in words:
+                if ws >= seg['pstart'][k] - 0.05 and norm(wt).startswith(norm(kw)):
+                    tb = ws
+                    break
+            if tb is None:
+                raise SystemExit(f'parte {i + 1}: no encontré la palabra "{kw}"')
+            flat.append([tb - 0.08, bspec, k])
+    flat.sort(key=lambda x: x[0])
+    for j in range(len(flat)):
+        t1 = flat[j + 1][0] if j + 1 < len(flat) else seg['dur']
+        flat[j].insert(1, t1)
+    seg['flat'] = flat           # [t0, t1, spec, paragraph]
+    # subtitle chunks
+    subs, cur = [], []
+    for w in words:
+        cur.append(w)
+        if len(cur) >= 3 or w[0][-1] in '.,?!:;…' or w[0].endswith('...'):
+            subs.append(cur)
+            cur = []
+    if cur:
+        subs.append(cur)
+    seg['subs'] = [(c[0][1], c[-1][2], c) for c in subs]
+
+
+SUB_F = None
+
+
+def draw_subs(frame, seg, lt):
+    global SUB_F
+    if SUB_F is None:
+        SUB_F = (font(FB, 60), font(FB, 68))
+    for j, (t0, t1, ch) in enumerate(seg['subs']):
+        nxt = seg['subs'][j + 1][0] if j + 1 < len(seg['subs']) else t1 + 0.4
+        if t0 - 0.05 <= lt < min(nxt, t1 + 0.5):
+            break
+    else:
+        return
+    d = ImageDraw.Draw(frame)
+    txts = [w[0].upper() for w in ch]
+    fn, fb = SUB_F
+    widths = [d.textlength(x, font=fb if (w[1] - 0.03 <= lt < w[2] + 0.06) else fn) for x, w in zip(txts, ch)]
+    gap = 22
+    x = W / 2 - (sum(widths) + gap * (len(ch) - 1)) / 2
+    k = ease((lt - t0) / 0.12)
+    y = 958 + (1 - k) * 18
+    for x_t, w, wd in zip(txts, ch, widths):
+        on = w[1] - 0.03 <= lt < w[2] + 0.06
+        f = fb if on else fn
+        col = (255, 168, 60) if on else (255, 255, 255)
+        d.text((x, y), x_t, font=f, fill=col, stroke_width=9, stroke_fill=(20, 22, 50), anchor='lm')
+        x += wd + gap
+
+
+# ---------- animated diagrams ----------
+EARTH = rgba('diagramas/tierra.png')
+MOON = rgba('diagramas/luna.png')
+
+
+def _space_bg():
+    a = np.zeros((H, W, 3))
+    yy = np.linspace(0, 1, H)[:, None]
+    a[...] = (np.array([14, 16, 40]) * (1 - yy) + np.array([34, 28, 70]) * yy)[:, None, :][:, 0, :][:, None, :]
+    im = Image.fromarray(a.astype(np.uint8)).convert('RGBA')
+    d = ImageDraw.Draw(im)
+    rng = np.random.default_rng(11)
+    for _ in range(420):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        r = rng.choice([0.8, 1.2, 1.8, 2.4])
+        c = int(rng.uniform(150, 255))
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(c, c, min(255, c + 20)))
+    return im
+
+
+SPACE = _space_bg()
+_sc = {}
+
+
+def sprite(im, key, r):
+    k = (key, int(r))
+    if k not in _sc:
+        _sc[k] = im.resize((int(2 * r), int(2 * r)), Image.LANCZOS)
+    return _sc[k]
+
+
+def label(d, xy, txt, size=46, col=(255, 255, 255), anchor='mm'):
+    d.text(xy, txt, font=font(FX, size), fill=col, stroke_width=6, stroke_fill=(20, 22, 50), anchor=anchor)
+
+
+def diag_mareas(lt, modo):
+    fr = SPACE.copy()
+    cx, cy, R = 820, 520, 190
+    ang = 20 + lt * 9
+    gone = ease(lt / 1.2) if modo == 'sin_luna' else 0.0
+    a_axis = R + 75 * (1 - gone) + 18 * gone
+    lay = Image.new('RGBA', (700, 700))
+    ImageDraw.Draw(lay).ellipse((350 - a_axis, 350 - (R + 12), 350 + a_axis, 350 + (R + 12)), fill=(110, 190, 255, 120))
+    lay = lay.rotate(ang, resample=Image.BICUBIC)
+    fr.alpha_composite(lay, (cx - 350, cy - 350))
+    e = sprite(EARTH, 'e', R)
+    fr.alpha_composite(e, (cx - R, cy - R))
+    d = ImageDraw.Draw(fr)
+    mx = cx + 600 * math.cos(math.radians(ang))
+    my = cy - 600 * math.sin(math.radians(ang)) * 0.55
+    if gone < 1:
+        m = sprite(MOON, 'm', 70).copy()
+        if gone > 0:
+            m.putalpha(m.getchannel('A').point(lambda v: int(v * (1 - gone))))
+        fr.alpha_composite(m, (int(mx - 70), int(my - 70)))
+        label(d, (mx, my + 105), 'Luna', 44)
+        tx = cx + (a_axis + 30) * math.cos(math.radians(ang))
+        ty = cy - (a_axis + 30) * math.sin(math.radians(ang))
+        label(d, (tx + 10, ty - 40), 'marea alta', 40, (150, 210, 255))
+    else:
+        label(d, (cx, cy - R - 70), 'Mareas mucho más pequeñas', 50, (255, 196, 120))
+    return fr
+
+
+def diag_inclinacion(lt, modo):
+    fr = SPACE.copy()
+    cx, cy, R = 960, 520, 230
+    if modo == 'caos':
+        tilt = 23 + 26 * math.sin(lt * 1.6) + 12 * math.sin(lt * 3.3)
+    else:
+        tilt = 23 + 1.2 * math.sin(lt * 0.9)
+    e = sprite(EARTH, 'e', R).rotate(-tilt, resample=Image.BICUBIC)
+    d = ImageDraw.Draw(fr)
+    d.line((cx, cy - R - 150, cx, cy + R + 150), fill=(120, 120, 170), width=3)
+    fr.alpha_composite(e, (cx - R, cy - R))
+    d = ImageDraw.Draw(fr)
+    t = math.radians(tilt)
+    L = R + 150
+    x0, y0 = cx - L * math.sin(t), cy + L * math.cos(t)
+    x1, y1 = cx + L * math.sin(t), cy - L * math.cos(t)
+    for k in range(0, 40, 2):
+        a0, a1 = k / 40, (k + 1) / 40
+        d.line((x0 + (x1 - x0) * a0, y0 + (y1 - y0) * a0, x0 + (x1 - x0) * a1, y0 + (y1 - y0) * a1),
+               fill=(255, 168, 60), width=7)
+    if modo == 'caos':
+        label(d, (cx, 90), '¡Se tambalea sin control!', 60, (255, 120, 90))
+    else:
+        label(d, (cx + 170, cy - R - 110), '≈ 23°', 64, (255, 196, 120))
+        label(d, (cx, 90), 'La Tierra está inclinada', 56)
+    return fr
+
+
+def diag_reloj(lt, modo):
+    fr = SPACE.copy()
+    d = ImageDraw.Draw(fr)
+    cx, cy, R = 700, 540, 270
+    d.ellipse((cx - R, cy - R, cx + R, cy + R), fill=(226, 223, 247), outline=(34, 37, 78), width=14)
+    for k in range(12):
+        a = math.radians(k * 30)
+        d.line((cx + (R - 40) * math.sin(a), cy - (R - 40) * math.cos(a), cx + (R - 15) * math.sin(a),
+                cy - (R - 15) * math.cos(a)), fill=(34, 37, 78), width=8)
+    a = lt * 4.0
+    d.line((cx, cy, cx + (R - 70) * math.sin(a), cy - (R - 70) * math.cos(a)), fill=(226, 118, 44), width=14)
+    d.line((cx, cy, cx + (R - 130) * math.sin(a / 12), cy - (R - 130) * math.cos(a / 12)), fill=(34, 37, 78), width=16)
+    d.ellipse((cx - 18, cy - 18, cx + 18, cy + 18), fill=(34, 37, 78))
+    if modo == '24':
+        h = 22 + 2 * ease(lt / 1.6)
+        txt = f'{h:.0f} horas' if lt > 1.6 else f'{h:.1f} horas'
+    elif modo == 'giro':
+        label(d, (1390, 470), 'Los días se hacen', 70)
+        label(d, (1390, 590), 'más largos', 110, (255, 168, 60))
+        return fr
+    else:
+        txt = '~22 horas'
+    label(d, (1390, 470), 'Un día =', 70)
+    label(d, (1390, 590), txt, 110, (255, 168, 60))
+    return fr
+
+
+def diag_distancia(lt, modo):
+    fr = SPACE.copy()
+    d = ImageDraw.Draw(fr)
+    ex, ey, R = 330, 520, 170
+    mx = 1450 + 160 * ease(lt / 7)
+    fr.alpha_composite(sprite(EARTH, 'e', R), (ex - R, ey - R))
+    fr.alpha_composite(sprite(MOON, 'm', 75), (int(mx - 75), ey - 75))
+    d = ImageDraw.Draw(fr)
+    y = ey + 230
+    d.line((ex, y, mx, y), fill=(255, 255, 255), width=6)
+    d.polygon([(mx, y), (mx - 30, y - 18), (mx - 30, y + 18)], fill=(255, 255, 255))
+    d.polygon([(ex, y), (ex + 30, y - 18), (ex + 30, y + 18)], fill=(255, 255, 255))
+    label(d, ((ex + mx) / 2, y - 50), '384,400 km', 58)
+    label(d, ((ex + mx) / 2, ey - 40), '+4 cm cada año  →', 66, (255, 168, 60))
+    return fr
+
+
+DIAG = {'mareas': diag_mareas, 'inclinacion': diag_inclinacion, 'reloj': diag_reloj, 'distancia': diag_distancia}
+
+
+def support_image(name):
+    if name in APOYO:
+        return APOYO[name]
+    im = rgba(f'escenarios/apoyo/{name}.png')
+    if im.width < im.height:  # vertical image: centre it over a blurred copy
+        bgc = im.resize((W, int(im.height * W / im.width)), Image.BILINEAR)
+        y0 = (bgc.height - H) // 2
+        bgc = bgc.crop((0, y0, W, y0 + H)).filter(ImageFilter.GaussianBlur(30))
+        bgc = Image.blend(bgc, Image.new('RGBA', (W, H), (10, 12, 35, 255)), 0.35)
+        h = 1000
+        fg = im.resize((int(im.width * h / im.height), h), Image.LANCZOS)
+        sh = Image.new('RGBA', (fg.width + 40, fg.height + 40), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).rounded_rectangle((20, 20, fg.width + 20, fg.height + 20), 20, fill=(0, 0, 0, 140))
+        sh = sh.filter(ImageFilter.GaussianBlur(14))
+        bgc.alpha_composite(sh, ((W - fg.width) // 2 - 20, (H - h) // 2 - 6))
+        bgc.alpha_composite(fg, ((W - fg.width) // 2, (H - h) // 2))
+        im = bgc
+    APOYO[name] = im
+    return im
+
+
 # ---------- audio ----------
 def load_audio(fn):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', fn, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'],
@@ -402,6 +651,7 @@ for i, spec in enumerate(parts):
     _m = seg['mouth'] / 3.0
     seg['energy'] = np.convolve(_m, np.ones(12) / 12, 'same')
     seg['energy'] = np.clip(seg['energy'] / (np.percentile(seg['energy'], 95) + 1e-6), 0, 1)
+    prepare_seg(seg, texts[i])
     segs.append(seg)
     t += seg['dur']
     if i == 0 and TITLE:
@@ -477,11 +727,10 @@ def put_card(frame, text, lt, t0, t1, accent=False, pos=None):
 # ---------- renderers ----------
 def render_part(seg, lt):
     spec = seg['spec']
-    shots = spec['shots']
-    ps = seg['pstart'] + [seg['dur'] + 1]
-    k = max(j for j in range(len(shots)) if ps[j] <= lt)
-    sh = shots[k]
-    p0, p1 = ps[k], min(ps[k + 1], seg['dur'])
+    flat = seg['flat']
+    j = max(n for n in range(len(flat)) if flat[n][0] <= lt or n == 0)
+    p0, p1, sh, k = flat[j]
+    p0 = max(p0, 0.0)
     bgname = sh.get('bg', spec.get('bg', 'e'))
     # moon events
     if bgname == 'e' and 'moon' in spec:
@@ -497,13 +746,19 @@ def render_part(seg, lt):
     rend = p1 if rd == 'all' else min(p0 + rd, p1)
     in_react = react is not None and p0 <= lt < rend
     card_t = p0 + sh.get('cd', 0.6 if sh.get('img') else 0.35) if sh.get('card') else None
-    if sh.get('img'):
-        im = APOYO.setdefault(sh['img'], rgba(f"escenarios/apoyo/{sh['img']}.png"))
-        z = 1.04 + 0.10 * (lt - p0) / max(p1 - p0, 1)
-        frame = bg_frame(im, z, *sh.get('focus', (0.5, 0.45)))
-        draw_rig(frame, seg, sh, lt, p0, p1, p0, scale=0.55, anchor=(230, H - 6))
+    if sh.get('img') or sh.get('diag'):
+        if sh.get('img'):
+            im = support_image(sh['img'])
+            z = sh.get('zoom', 1.04) + 0.10 * (lt - p0) / max(p1 - p0, 1)
+            frame = bg_frame(im, z, *sh.get('focus', (0.5, 0.45)))
+        else:
+            frame = DIAG[sh['diag']](lt - p0, sh.get('modo'))
+        if not sh.get('sin_nocto'):
+            draw_rig(frame, seg, sh, lt, p0, p1, p0, scale=0.5, anchor=(200, H - 4))
         if sh.get('card'):
-            put_card(frame, sh['card'], lt, card_t, p1 - 0.15, accent=sh.get('accent', False), pos=(1180, 930))
+            put_card(frame, sh['card'], lt, card_t, p1 - 0.15, accent=sh.get('accent', False), pos=(W / 2, 140))
+        if sh.get('shake'):
+            frame = shake(frame, lt, p0)
         return frame
     if sh.get('pizarra'):
         frame = bg_frame(bgname, 1.06, 0.5, 0.6, dark=0.25, blur=2)
@@ -517,7 +772,7 @@ def render_part(seg, lt):
         zoom = 1.0 + 0.045 * (lt / seg['dur'])
         frame = bg_frame(bgname, zoom, 0.3 if seg['i'] % 2 else 0.6, 0.6, dark=sh.get('dark', 0))
         sparkles(frame, lt)
-        walk = spec.get('walkin') if k == 0 else None
+        walk = spec.get('walkin') if j == 0 else None
         if walk and lt < walk:
             draw_walk(frame, lt, walk)
         elif in_react:
@@ -580,6 +835,8 @@ def render(t):
     else:
         lt = t - seg['start']
     fr = {'part': render_part, 'title': render_title, 'end': render_end}[seg['kind']](seg, lt)
+    if seg['kind'] == 'part' and seg.get('subs'):
+        draw_subs(fr, seg, lt)
     # global fades
     fade = min(ease(t / 0.6), ease((TOTAL - t) / 1.0))
     if fade < 1:

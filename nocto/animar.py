@@ -128,6 +128,212 @@ def make_card(text, accent=False):
     return im
 
 
+# ---------- gesture rig (body + moving wings + swinging lantern) ----------
+S_RIG = STAND_H / 888
+_RW = 0.60 * S_RIG                       # wing scale relative to the rig body
+RIG = {}
+for g in ['centro', 'der', 'arriba']:
+    for k in range(4):
+        im = rgba(f'personaje/rig/frames/{g}_{k}.png')
+        RIG[(g, k)] = im.resize((round(im.width * S_RIG), round(im.height * S_RIG)), Image.LANCZOS)
+_b = rgba('personaje/rig/frames/parpadeo.png')
+RIG_BLINK = _b.resize((round(_b.width * S_RIG), round(_b.height * S_RIG)), Image.LANCZOS)
+_w = rgba('personaje/rig/ala_izq.png')
+WING_L = _w.resize((round(_w.width * _RW), round(_w.height * _RW)), Image.LANCZOS)
+WING_R = WING_L.transpose(Image.FLIP_LEFT_RIGHT)
+PIV_L = (630 * _RW, 200 * _RW)
+PIV_R = (WING_L.width - PIV_L[0], PIV_L[1])
+HAND_L = (330 * _RW, 175 * _RW)
+HAND_R = (WING_L.width - HAND_L[0], HAND_L[1])
+_l = rgba('personaje/rig/linterna.png')
+LANT = _l.resize((round(_l.width * S_RIG * 1.05), round(_l.height * S_RIG * 1.05)), Image.LANCZOS)
+LANT_TOP = (LANT.width * 0.51, 0)
+BW, BH = RIG[('centro', 0)].size
+CW, CH = BW + 2 * WING_L.width + 40, BH + 60
+BX, BY = (CW - BW) // 2, CH - BH
+SH_L = (BX + 110 * S_RIG, BY + 470 * S_RIG)
+SH_R = (BX + 540 * S_RIG, BY + 470 * S_RIG)
+
+
+def _glow(r=150):
+    g = Image.new('RGBA', (2 * r, 2 * r))
+    a = np.zeros((2 * r, 2 * r))
+    yy, xx = np.mgrid[0:2 * r, 0:2 * r]
+    d = np.hypot(xx - r, yy - r) / r
+    a = np.clip(1 - d, 0, 1) ** 2 * 120
+    arr = np.dstack([np.full_like(a, 255), np.full_like(a, 170), np.full_like(a, 70), a]).astype(np.uint8)
+    return Image.fromarray(arr, 'RGBA')
+
+
+GLOW = _glow()
+
+
+def _rot_point(p, c, ang):
+    t = math.radians(ang)
+    dx, dy = p[0] - c[0], p[1] - c[1]
+    return (c[0] + dx * math.cos(t) + dy * math.sin(t), c[1] - dx * math.sin(t) + dy * math.cos(t))
+
+
+def _place(canvas, w, piv, ang, at):
+    R = int(math.hypot(w.width, w.height)) + 4
+    big = Image.new('RGBA', (2 * R, 2 * R))
+    big.paste(w, (int(R - piv[0]), int(R - piv[1])), w)
+    r = big.rotate(ang, resample=Image.BICUBIC)
+    canvas.alpha_composite(r, (int(at[0] - R), int(at[1] - R)))
+    return R
+
+
+def rig_frame(lt, lvl, gaze='centro', ang_l=72, ang_r=72, blink=False, lantern=True):
+    """viewer-left wing = WING_L (angle 0 = pointing left), viewer-right = WING_R (mirrored)"""
+    cv = Image.new('RGBA', (CW, CH))
+    _place(cv, WING_L, PIV_L, ang_l, SH_L)
+    _place(cv, WING_R, PIV_R, -ang_r, SH_R)
+    cv.alpha_composite(RIG_BLINK if blink else RIG[(gaze, lvl)], (BX, BY))
+    if lantern:
+        # hand position of the viewer-right wing after rotation
+        hx = SH_R[0] + (HAND_R[0] - PIV_R[0])
+        hy = SH_R[1] + (HAND_R[1] - PIV_R[1])
+        hx, hy = _rot_point((hx, hy), SH_R, -ang_r)
+        sw = 7 * math.sin(lt * 2.4) + 4 * math.sin(lt * 5.1)
+        R = int(math.hypot(LANT.width, LANT.height)) + 2
+        big = Image.new('RGBA', (2 * R, 2 * R))
+        big.paste(LANT, (int(R - LANT_TOP[0]), int(R - LANT_TOP[1])), LANT)
+        big = big.rotate(sw, resample=Image.BICUBIC)
+        fl = 0.75 + 0.25 * math.sin(lt * 13) * math.sin(lt * 7.7)
+        gl = GLOW.copy()
+        gl.putalpha(gl.getchannel('A').point(lambda v: int(v * fl)))
+        cx, cy = _rot_point((hx, hy + LANT.height * 0.62), (hx, hy), sw)
+        cv.alpha_composite(gl, (int(cx - GLOW.width / 2), int(cy - GLOW.height / 2)))
+        cv.alpha_composite(big, (int(hx - R), int(hy - R)))
+    return cv
+
+
+def ease_io(x):
+    x = min(max(x, 0), 1)
+    return x * x * (3 - 2 * x)
+
+
+def gesture_angles(seg, sh, lt, p0, p1, card_t):
+    """wing angles from speech energy + per-shot gestures"""
+    fi = min(int(lt * FPS), len(seg['energy']) - 1)
+    e = seg['energy'][fi]
+    sl = 0.5 + 0.5 * math.sin(lt * 1.9)
+    al = 72 - 38 * e * sl - 4 * math.sin(lt * 1.3)
+    ar = 72 - 38 * e * (1 - sl) - 4 * math.sin(lt * 1.1 + 1)
+    g = sh.get('gesto')
+    if g == 'abrir':
+        k = ease_io((lt - p0) / 0.35) * ease_io((p0 + 2.2 - lt) / 0.4)
+        al, ar = al + (-15 - al) * k, ar + (-15 - ar) * k
+    elif g == 'saludo':
+        k = ease_io((lt - p0) / 0.3) * ease_io((p0 + 2.4 - lt) / 0.3)
+        al = al + (-35 + 22 * math.sin((lt - p0) * 11) - al) * k
+    if card_t is not None and not g:
+        k = ease_io((lt - card_t + 0.1) / 0.3) * ease_io((card_t + 1.4 - lt) / 0.35)
+        ar = ar + (-12 - ar) * k
+    return al, ar
+
+
+def put_img(frame, im, scale, lt, t0, anchor, breathe=True, bob=0.0):
+    s = scale * pop(lt, t0)
+    sy = s * (1 + (0.012 * math.sin(2 * math.pi * lt / 2.4) if breathe else 0))
+    c = im.resize((max(1, int(im.width * s)), max(1, int(im.height * sy))), Image.BILINEAR)
+    frame.paste(c, (int(anchor[0] - c.width / 2), int(anchor[1] - c.height - bob)), c)
+
+
+def draw_rig(frame, seg, sh, lt, p0, p1, t_switch, scale=1.0, anchor=ANCHOR, card_t=None):
+    fi = int(lt * FPS)
+    lvl = seg['mouth'][fi] if fi < len(seg['mouth']) else 0
+    gaze = sh.get('mira', 'centro')
+    if card_t is not None and card_t - 0.1 <= lt <= card_t + 1.6:
+        gaze = 'der'
+    al, ar = gesture_angles(seg, sh, lt, p0, p1, card_t)
+    im = rig_frame(lt, lvl, gaze, al, ar, blink=blinking(lt) and gaze == 'centro')
+    put_img(frame, im, scale, lt, t_switch, (anchor[0], anchor[1] + 8 * scale), bob=3 * (lvl > 0) * scale)
+
+
+# walking entrance
+WALK = []
+for k in range(4):
+    im = rgba(f'personaje/caminar/paso{k}.png')
+    WALK.append(im)
+S_WALK = STAND_H / 684
+
+
+def draw_walk(frame, lt, dur, anchor=ANCHOR):
+    x = -250 + (anchor[0] + 250) * ease((lt / dur) * 1.0) if lt < dur else anchor[0]
+    im = WALK[int(lt / 0.14) % 4]
+    c = scaled('walk%d' % (int(lt / 0.14) % 4), im, S_WALK, S_WALK)
+    frame.paste(c, (int(x - c.width / 2), int(anchor[1] - c.height)), c)
+
+
+# chalkboard
+PIZ = [rgba(f'personaje/rig/frames/pizarra_{k}.png') for k in range(4)]
+PIZ_BOARD = (959, 86, 1597, 974)
+S_PIZ = 0.80
+
+
+def draw_board(frame, seg, sh, lt, p0, p1):
+    fi = int(lt * FPS)
+    lvl = seg['mouth'][fi] if fi < len(seg['mouth']) else 0
+    im = PIZ[lvl]
+    s = S_PIZ * pop(lt, p0)
+    sy = s * (1 + 0.006 * math.sin(2 * math.pi * lt / 2.4))
+    c = scaled('piz%d' % lvl, im, s, sy)
+    x0, y0 = int(W / 2 - c.width / 2), int(1060 - c.height)
+    frame.paste(c, (x0, y0), c)
+    bx0, by0, bx1, by1 = [v * s for v in PIZ_BOARD]
+    bx0, bx1, by0, by1 = bx0 + x0, bx1 + x0, by0 + y0, by1 + y0
+    text = sh['pizarra']
+    d = ImageDraw.Draw(frame)
+    size = sh.get('psize', 86)
+    f = font(FX, size)
+    lines = wrap(d, text, f, (bx1 - bx0) - 60)
+    lh = int(size * 1.18)
+    ty = (by0 + by1) / 2 - lh * len(lines) / 2
+    shown = int(len(text) * ease_io((lt - p0 - 0.4) / 1.4))
+    cnt = 0
+    for i, l in enumerate(lines):
+        vis = l[:max(0, shown - cnt)]
+        cnt += len(l) + 1
+        if not vis:
+            continue
+        w = d.textlength(l, font=f)
+        col = (255, 196, 120) if i == len(lines) - 1 and len(lines) > 1 else (238, 238, 228)
+        d.text(((bx0 + bx1) / 2 - w / 2, ty + i * lh), vis, font=f, fill=col)
+
+
+# twinkling sparkles over scenes
+_rng = np.random.default_rng(3)
+SPARK = [(_rng.uniform(0, W), _rng.uniform(0, H * 0.75), _rng.uniform(0, 6.28), _rng.uniform(1.5, 3.5),
+          _rng.uniform(0.5, 1.5)) for _ in range(28)]
+
+
+def sparkles(frame, lt):
+    d = ImageDraw.Draw(frame)
+    for x, y, ph, r, sp in SPARK:
+        a = 0.5 + 0.5 * math.sin(lt * sp * 2 + ph)
+        if a < 0.35:
+            continue
+        yy = (y - lt * 6 * sp) % (H * 0.75)
+        rr = r * a
+        c = (255, 236, 190, int(200 * a))
+        d.ellipse((x - rr, yy - rr, x + rr, yy + rr), fill=c)
+        if a > 0.85:
+            d.line((x - rr * 3, yy, x + rr * 3, yy), fill=c, width=1)
+            d.line((x, yy - rr * 3, x, yy + rr * 3), fill=c, width=1)
+
+
+def shake(frame, lt, t0, dur=0.6, amp=14):
+    if not (t0 <= lt < t0 + dur):
+        return frame
+    k = 1 - (lt - t0) / dur
+    dx = int(amp * k * math.sin(lt * 61))
+    dy = int(amp * k * math.cos(lt * 47))
+    out = Image.new('RGBA', frame.size, (0, 0, 0, 255))
+    out.paste(frame, (dx, dy))
+    return out
+
+
 # ---------- audio ----------
 def load_audio(fn):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', fn, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'],
@@ -193,6 +399,9 @@ for i, spec in enumerate(parts):
     assert len(st) == len(spec['shots']), (i, len(st), len(spec['shots']))
     seg = dict(kind='part', i=i, start=t, audio=a, dur=len(a) / SR + spec.get('tail', 0.45),
                adur=len(a) / SR, pstart=st, spec=spec, mouth=mouth_levels(a))
+    _m = seg['mouth'] / 3.0
+    seg['energy'] = np.convolve(_m, np.ones(12) / 12, 'same')
+    seg['energy'] = np.clip(seg['energy'] / (np.percentile(seg['energy'], 95) + 1e-6), 0, 1)
     segs.append(seg)
     t += seg['dur']
     if i == 0 and TITLE:
@@ -287,17 +496,19 @@ def render_part(seg, lt):
     rd = sh.get('rd', 2.6)
     rend = p1 if rd == 'all' else min(p0 + rd, p1)
     in_react = react is not None and p0 <= lt < rend
+    card_t = p0 + sh.get('cd', 0.6 if sh.get('img') else 0.35) if sh.get('card') else None
     if sh.get('img'):
         im = APOYO.setdefault(sh['img'], rgba(f"escenarios/apoyo/{sh['img']}.png"))
         z = 1.04 + 0.10 * (lt - p0) / max(p1 - p0, 1)
         frame = bg_frame(im, z, *sh.get('focus', (0.5, 0.45)))
-        fi = int(lt * FPS)
-        lvl = seg['mouth'][fi] if fi < len(seg['mouth']) else 0
-        im_t, key_t = (PICO_BLINK, 'blink') if blinking(lt) else (PICO[lvl], 'pico%d' % lvl)
-        put_char(frame, im_t, key_t, S_PICO * 0.55, lt, p0, anchor=(190, H + 8), bob=2 * (lvl > 0))
+        draw_rig(frame, seg, sh, lt, p0, p1, p0, scale=0.55, anchor=(230, H - 6))
         if sh.get('card'):
-            put_card(frame, sh['card'], lt, p0 + sh.get('cd', 0.6), p1 - 0.15, accent=sh.get('accent', False),
-                     pos=(1180, 930))
+            put_card(frame, sh['card'], lt, card_t, p1 - 0.15, accent=sh.get('accent', False), pos=(1180, 930))
+        return frame
+    if sh.get('pizarra'):
+        frame = bg_frame(bgname, 1.06, 0.5, 0.6, dark=0.25, blur=2)
+        sparkles(frame, lt)
+        draw_board(frame, seg, sh, lt, p0, p1)
         return frame
     if react and react[0] == 'expr' and in_react:
         frame = bg_frame(bgname, 1.32, 0.25, 0.55, dark=0.35, blur=3)
@@ -305,21 +516,23 @@ def render_part(seg, lt):
     else:
         zoom = 1.0 + 0.045 * (lt / seg['dur'])
         frame = bg_frame(bgname, zoom, 0.3 if seg['i'] % 2 else 0.6, 0.6, dark=sh.get('dark', 0))
-        if in_react:
-            put_char(frame, pose(react[1]), 'p_' + react[1], S_POSE, lt, p0)
+        sparkles(frame, lt)
+        walk = spec.get('walkin') if k == 0 else None
+        if walk and lt < walk:
+            draw_walk(frame, lt, walk)
+        elif in_react:
+            put_char(frame, pose(react[1]), 'p_' + react[1], S_POSE, lt, max(p0, walk or 0))
         else:
-            fi = int(lt * FPS)
-            lvl = seg['mouth'][fi] if fi < len(seg['mouth']) else 0
-            t_switch = rend if react else p0
-            im_t, key_t = (PICO_BLINK, 'blink') if blinking(lt) else (PICO[lvl], 'pico%d' % lvl)
-            put_char(frame, im_t, key_t, S_PICO, lt, t_switch if react else -9,
-                     bob=3 * (lvl > 0))
+            draw_rig(frame, seg, sh, lt, p0, p1, rend if react else (walk if walk else -9), card_t=card_t)
     if sh.get('card'):
-        put_card(frame, sh['card'], lt, p0 + sh.get('cd', 0.35), p1 - 0.15, accent=sh.get('accent', False))
+        put_card(frame, sh['card'], lt, card_t, p1 - 0.15, accent=sh.get('accent', False))
     # after-audio reaction (e.g. scared after the moon vanishes)
     if spec.get('after') and lt > seg['adur'] - 0.1:
         frame = bg_frame(bgname, 1.0 + 0.045 * (lt / seg['dur']), 0.3 if seg['i'] % 2 else 0.6, 0.6)
         put_char(frame, pose(spec['after']), 'p_' + spec['after'], S_POSE, lt, seg['adur'] - 0.1)
+        frame = shake(frame, lt, seg['adur'] - 0.1)
+    if sh.get('shake'):
+        frame = shake(frame, lt, p0)
     return frame
 
 

@@ -562,6 +562,182 @@ def diag_distancia(lt, modo):
 DIAG = {'mareas': diag_mareas, 'inclinacion': diag_inclinacion, 'reloj': diag_reloj, 'distancia': diag_distancia}
 
 
+# ---------- diagrams for the sleep video ----------
+BRAIN = None
+
+
+def _brain():
+    global BRAIN
+    if BRAIN is None:
+        BRAIN = rgba('personaje/anatomia/cerebro.png')
+    return BRAIN
+
+
+def diag_contador(lt, modo):
+    """modo 'a-b[-titulo]': counts hours awake from a to b"""
+    a, b = [float(x) for x in modo.split('-')[:2]]
+    fr = SPACE.copy()
+    d = ImageDraw.Draw(fr)
+    x = ease_io(lt / 2.2)
+    h = a + (b - a) * x
+    label(d, (W / 2, 250), 'HORAS SIN DORMIR', 64, (226, 223, 247))
+    d.text((W / 2, 520), f'{int(round(h))}', font=font(FB, 300), fill=(255, 168, 60), stroke_width=14,
+           stroke_fill=(20, 22, 50), anchor='mm')
+    days = h / 24
+    label(d, (W / 2, 760), f'≈ {days:.1f} días' if h >= 24 else f'{h:.0f} h', 60)
+    bx0, bx1, by = 360, 1560, 880
+    d.rounded_rectangle((bx0, by, bx1, by + 40), 20, fill=(60, 58, 100))
+    frac = min(h / max(b, 72), 1)
+    col = (120, 200, 120) if h < 24 else ((255, 190, 80) if h < 60 else (240, 90, 80))
+    d.rounded_rectangle((bx0, by, bx0 + (bx1 - bx0) * frac, by + 40), 20, fill=col)
+    return fr
+
+
+def diag_cerebro(lt, modo):
+    fr = SPACE.copy()
+    br = _brain()
+    s = 0.62 * (1 + 0.015 * math.sin(lt * 2))
+    b = br.resize((int(br.width * s), int(br.height * s)), Image.BILINEAR)
+    cx, cy = 900, 560
+    d = ImageDraw.Draw(fr)
+    rng = np.random.default_rng(5)
+    if modo == 'archivos':
+        fr.alpha_composite(b, (int(cx - b.width / 2), int(cy - b.height / 2)))
+        d = ImageDraw.Draw(fr)
+        for k in range(7):
+            t = (lt * 0.6 + k / 7) % 1
+            sx, sy = 1700, 180 + k * 110
+            x = sx + (cx - sx) * ease(t)
+            y = sy + (cy - 60 - sy) * ease(t)
+            a = int(255 * (1 - t))
+            d.rounded_rectangle((x - 50, y - 34, x + 50, y + 34), 8, fill=(255, 196, 120, a), outline=(34, 37, 78, a), width=4)
+            d.rectangle((x - 50, y - 46, x - 10, y - 34), fill=(255, 196, 120, a))
+        label(d, (W / 2, 110), 'Guarda los recuerdos importantes', 58)
+    else:  # limpieza
+        fr.alpha_composite(b, (int(cx - b.width / 2), int(cy - b.height / 2)))
+        d = ImageDraw.Draw(fr)
+        wave = ((lt * 0.35) % 1.3) - 0.15
+        wx = cx - b.width / 2 + wave * b.width
+        ov = Image.new('RGBA', (W, H))
+        od = ImageDraw.Draw(ov)
+        for i in range(-3, 4):
+            od.ellipse((wx - 70 + i * 6, cy - b.height / 2 + 20, wx + 70 + i * 6, cy + b.height / 2 - 40), fill=(110, 190, 255, 26))
+        fr.alpha_composite(ov)
+        d = ImageDraw.Draw(fr)
+        for k in range(46):
+            px = cx - b.width * 0.38 + rng.uniform(0, b.width * 0.76)
+            py = cy - b.height * 0.32 + rng.uniform(0, b.height * 0.55)
+            if px < wx:
+                drift = (wx - px) * 1.4
+                px += drift
+                py -= drift * 0.15
+                if px > cx + b.width * 0.7:
+                    continue
+            r = rng.uniform(5, 10)
+            d.ellipse((px - r, py - r, px + r, py + r), fill=(140, 120, 80), outline=(60, 50, 30), width=2)
+        label(d, (W / 2, 110), 'El cerebro se limpia mientras duermes', 58, (150, 210, 255))
+    return fr
+
+
+HYP = [(0, 0), (0.15, 1), (0.35, 2), (0.9, 2), (1.1, 1), (1.4, 3), (1.55, 1), (1.9, 2), (2.6, 2), (2.8, 1),
+       (3.1, 3), (3.4, 1), (3.7, 2), (4.1, 2), (4.3, 1), (4.7, 3), (5.1, 1), (5.4, 1.6), (5.8, 1), (6.2, 3),
+       (6.8, 1), (7.3, 3), (7.8, 0), (8, 0)]
+
+
+def diag_ciclo(lt, modo):
+    fr = SPACE.copy()
+    d = ImageDraw.Draw(fr)
+    x0, x1, y0 = 560, 1780, 260
+    lev = {0: ('Despierto', (226, 223, 247)), 3: ('REM', (255, 168, 60)), 1: ('Ligero', (150, 210, 255)),
+           2: ('Profundo', (110, 130, 255))}
+    ys = {0: y0, 3: y0 + 150, 1: y0 + 300, 2: y0 + 450}
+    for k, (nm, col) in lev.items():
+        label(d, (520, ys[k]), nm, 42, col, anchor='rm')
+        d.line((x0, ys[k], x1, ys[k]), fill=(60, 58, 100), width=2)
+
+    def yv(v):
+        if v == 3:
+            return ys[3]
+        lo, hi = int(v), min(int(v) + 1, 2)
+        return ys[lo] + (ys[hi] - ys[lo]) * (v - lo)
+    prog = min(lt / 14.0, 1) * 8
+    pts = []
+    for (t0, v0), (t1, v1) in zip(HYP, HYP[1:]):
+        if t0 > prog:
+            break
+        te = min(t1, prog)
+        pts += [(x0 + (x1 - x0) * t0 / 8, yv(v0)), (x0 + (x1 - x0) * te / 8, yv(v0 if te < t1 else v1))]
+    if len(pts) > 1:
+        d.line(pts, fill=(255, 255, 255), width=8, joint='curve')
+    for (t0, v0), (t1, v1) in zip(HYP, HYP[1:]):
+        if v0 == 3 and t0 < prog:
+            d.line((x0 + (x1 - x0) * t0 / 8, ys[3], x0 + (x1 - x0) * min(t1, prog) / 8, ys[3]), fill=(255, 168, 60), width=14)
+    for hh in range(0, 9, 2):
+        label(d, (x0 + (x1 - x0) * hh / 8, y0 + 540), f'{hh} h', 36, (200, 200, 230))
+    label(d, (W / 2, 120), 'Una noche de sueño', 60)
+    return fr
+
+
+def _bar_chart(lt, title, items, unit=''):
+    fr = SPACE.copy()
+    d = ImageDraw.Draw(fr)
+    label(d, (W / 2, 150), title, 58)
+    base, top = 800, 280
+    mx = max(v for _, v, _ in items)
+    n = len(items)
+    for i, (nm, v, col) in enumerate(items):
+        x = W / 2 + (i - (n - 1) / 2) * 420
+        hgt = (base - top) * v / mx * ease_io((lt - 0.3 * i) / 1.2)
+        d.rounded_rectangle((x - 120, base - hgt, x + 120, base), 18, fill=col)
+        label(d, (x, base + 60), nm, 44)
+        if hgt > 40:
+            label(d, (x, base - hgt - 50), f'{v:g}{unit}', 64, col)
+    return fr
+
+
+def diag_gripa(lt, modo):
+    return _bar_chart(lt, 'Probabilidad de enfermarse de gripa',
+                      [('7 horas o más', 1, (120, 200, 120)), ('menos de 6 horas', 4, (240, 110, 90))], '×')
+
+
+def diag_dormir(lt, modo):
+    return _bar_chart(lt, '¿Cuántas horas deberías dormir?',
+                      [('Adultos', 9, (150, 210, 255)), ('Adolescentes', 10, (255, 168, 60))], ' h')
+
+
+def diag_alcohol(lt, modo):
+    fr = SPACE.copy()
+    d = ImageDraw.Draw(fr)
+    a = ease_io(lt / 0.6)
+    b = ease_io((lt - 1.0) / 0.6)
+    c = ease_io((lt - 2.0) / 0.6)
+    if a > 0:
+        d.rounded_rectangle((180, 330, 820, 750), 36, fill=(226, 223, 247), outline=(34, 37, 78), width=8)
+        d.text((500, 470), '17–19 horas', font=font(FB, 80), fill=(34, 37, 78), anchor='mm')
+        d.text((500, 600), 'sin dormir', font=font(FX, 64), fill=(34, 37, 78), anchor='mm')
+    if b > 0:
+        label(d, (W / 2, 540), '=', 160, (255, 168, 60))
+    if c > 0:
+        d.rounded_rectangle((1100, 330, 1740, 750), 36, fill=(255, 196, 120), outline=(34, 37, 78), width=8)
+        d.text((1420, 480), 'Manejas como', font=font(FB, 66), fill=(34, 37, 78), anchor='mm')
+        d.text((1420, 590), 'si hubieras bebido', font=font(FX, 56), fill=(34, 37, 78), anchor='mm')
+    return fr
+
+
+DIAG.update({'contador': diag_contador, 'cerebro': diag_cerebro, 'ciclo': diag_ciclo, 'gripa': diag_gripa,
+             'dormir': diag_dormir, 'alcohol': diag_alcohol})
+
+
+def zzz(frame, lt, x, y):
+    d = ImageDraw.Draw(frame)
+    for k in range(3):
+        t = (lt * 0.5 + k / 3) % 1
+        size = int(40 + 50 * t)
+        a = int(255 * (1 - t))
+        d.text((x + 60 * t + k * 10, y - 160 * t), 'Z', font=font(FB, size), fill=(226, 223, 247, a),
+               stroke_width=5, stroke_fill=(34, 37, 78, a))
+
+
 def support_image(name):
     if name in APOYO:
         return APOYO[name]
@@ -752,11 +928,14 @@ def render_part(seg, lt):
             z = sh.get('zoom', 1.04) + 0.10 * (lt - p0) / max(p1 - p0, 1)
             frame = bg_frame(im, z, *sh.get('focus', (0.5, 0.45)))
         else:
-            frame = DIAG[sh['diag']](lt - p0, sh.get('modo'))
+            j0 = min(n for n in range(j + 1) if flat[n][2].get('diag') == sh['diag']
+                     and flat[n][2].get('modo') == sh.get('modo'))
+            frame = DIAG[sh['diag']](lt - max(flat[j0][0], 0), sh.get('modo'))
         if not sh.get('sin_nocto'):
             draw_rig(frame, seg, sh, lt, p0, p1, p0, scale=0.5, anchor=(200, H - 4))
         if sh.get('card'):
-            put_card(frame, sh['card'], lt, card_t, p1 - 0.15, accent=sh.get('accent', False), pos=(W / 2, 140))
+            put_card(frame, sh['card'], lt, card_t, p1 - 0.15, accent=sh.get('accent', False),
+                     pos=(W / 2, 140) if sh.get('img') else (1380, 820))
         if sh.get('shake'):
             frame = shake(frame, lt, p0)
         return frame
@@ -777,6 +956,8 @@ def render_part(seg, lt):
             draw_walk(frame, lt, walk)
         elif in_react:
             put_char(frame, pose(react[1]), 'p_' + react[1], S_POSE, lt, max(p0, walk or 0))
+            if react[1] == 'dormido':
+                zzz(frame, lt, ANCHOR[0] + 170, ANCHOR[1] - 560)
         else:
             draw_rig(frame, seg, sh, lt, p0, p1, rend if react else (walk if walk else -9), card_t=card_t)
     if sh.get('card'):

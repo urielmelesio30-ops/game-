@@ -3,3 +3,4 @@ nocto/videos/*/_track.wav
 nocto/videos/*/_frame_*
 nocto/videos/*/*.mp4
 nocto/videos/*/_chunk*
+nocto/videos/**/*.mp4

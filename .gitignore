@@ -1,3 +1,4 @@
 __pycache__/
 nocto/videos/*/_track.wav
 nocto/videos/*/_frame_*
+nocto/videos/*/*.mp4

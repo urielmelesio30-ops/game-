@@ -835,7 +835,7 @@ def render(t):
     else:
         lt = t - seg['start']
     fr = {'part': render_part, 'title': render_title, 'end': render_end}[seg['kind']](seg, lt)
-    if seg['kind'] == 'part' and seg.get('subs'):
+    if seg['kind'] == 'part' and seg.get('subs') and not os.environ.get('NO_SUBS'):
         draw_subs(fr, seg, lt)
     # global fades
     fade = min(ease(t / 0.6), ease((TOTAL - t) / 1.0))

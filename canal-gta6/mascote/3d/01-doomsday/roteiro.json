@@ -1,0 +1,21 @@
+{
+  "titulo": "Doomsday en 25 segundos",
+  "cenario": "castillo",
+  "vozes": { "modelo": "eleven_multilingual_v2", "velocidade": 1.1, "estabilidade": 0.5 },
+  "falas": [
+    { "quem": "pessoa", "texto": "Voy a ver Vengadores: Doomsday y no me acuerdo de nada.",
+      "falado": "Voy a ver Vengadores: Dúmsdei y no me acuerdo de nada.", "emocao": "duvida" },
+    { "quem": "ajudante",
+      "texto": "Tranquilo, te lo resumo. El villano es Doctor Doom y lo hace Robert Downey Jr. Vuelven los X-Men de siempre, Chris Evans regresa como Steve Rogers y la dirigen los hermanos Russo.",
+      "falado": "Tranquilo, te lo resumo. El villano es Dóctor Dum y lo hace Róbert Dáuni Yúnior. Vuelven los Equis Men de siempre, Kris Évans regresa como Stiv Róyers y la dirigen los hermanos Rúso.",
+      "reacao": "surpreso",
+      "holograma": { "tipo": "lista", "titulo": "Antes de verla",
+                     "itens": [["Villano", "Robert Downey Jr."], ["X-Men", "los de siempre"], ["Steve Rogers", "Chris Evans"], ["Dirigen", "los Russo"]],
+                     "status": ["?", "Confirmado"], "fim": "¡Listo!" } },
+    { "quem": "pessoa", "texto": "¿Iron Man de villano? ¿En serio?", "falado": "¿Áiron Man de villano? ¿En serio?", "emocao": "surpreso" },
+    { "quem": "ajudante", "texto": "Y todo esto prepara Secret Wars, prevista para diciembre de 2027.",
+      "falado": "Y todo esto prepara Sícret Uórs, prevista para diciembre de dos mil veintisiete.",
+      "holograma": { "tipo": "logo", "texto": "SECRET WARS · 2027" } },
+    { "quem": "pessoa", "texto": "Listo, ya puedo ir al cine sin perderme nada.", "emocao": "feliz" }
+  ]
+}

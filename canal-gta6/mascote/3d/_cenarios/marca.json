@@ -1,0 +1,13 @@
+{
+  "nome": "YABOK",
+  "fundo": "#0B0B0C",
+  "texto": "#F2F0EC",
+  "destaque": "#E8743B",
+  "cinza": "#8A8B8E",
+  "palavra": "3D",
+  "cta_reels": "Comenta {PALAVRA} y te envío cómo hacer el tuyo.",
+  "nota_reels": "Tienes que seguirme para recibirlo.",
+  "cta_tiktok": "Sígueme para ver cómo hacer el tuyo.",
+  "nota_tiktok": "",
+  "ajudante": { "nome": "Claude", "cor": "#D97757", "voz": "33B4UnXyTNbgLmdEDh5P" }
+}

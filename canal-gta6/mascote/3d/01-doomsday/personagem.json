@@ -1,0 +1,13 @@
+{
+  "nome": "Pixel",
+  "pele": "#c68a5e",
+  "cabelo": { "estilo": "espetado", "cor": "#1a1412" },
+  "barba": { "tem": false, "cor": "#1a1412", "estilo": "cavanhaque" },
+  "roupa": { "cor": "#1e2a24", "icone": { "forma": "letra", "texto": "P", "cor": "#5dff8a" } },
+  "calca": "#22252e",
+  "sapato": "#15110f",
+  "oculos": { "tem": false, "cor": "#151515" },
+  "batom": null,
+  "ombros": 1.0,
+  "voz": "NWqMOQLlMBaUbjKYdhbW"
+}

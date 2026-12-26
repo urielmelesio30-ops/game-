@@ -1,0 +1,13 @@
+{
+  "nome": "PIXEL.EXPLIXA",
+  "fundo": "#0B0B0C",
+  "texto": "#F2F0EC",
+  "destaque": "#5DFF8A",
+  "cinza": "#8A8B8E",
+  "palavra": "DOOM",
+  "cta_reels": "Comenta {PALAVRA} y te mando las pelis que tienes que ver antes.",
+  "nota_reels": "Tienes que seguirme para recibirlo.",
+  "cta_tiktok": "Sígueme para más cine y videojuegos.",
+  "nota_tiktok": "",
+  "ajudante": { "nome": "Pixel", "cor": "#E8743B", "voz": "cgSgspJ2msm6clMCkdW9" }
+}

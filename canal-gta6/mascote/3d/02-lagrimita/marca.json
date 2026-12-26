@@ -1,0 +1,13 @@
+{
+  "nome": "PIXEL.EXPLIXA",
+  "fundo": "#0B0B0C",
+  "texto": "#F2F0EC",
+  "destaque": "#8EC9FF",
+  "cinza": "#8A8B8E",
+  "palavra": "LAGRIMITA",
+  "cta_reels": "Comenta {PALAVRA} si tú también la extrañas.",
+  "nota_reels": "Sígueme para la parte 2.",
+  "cta_tiktok": "Sígueme para la parte 2.",
+  "nota_tiktok": "",
+  "ajudante": { "nome": "Lagrimita", "cor": "#8EC9FF", "voz": "pFZP5JQG7iQjIQuC4Bku" }
+}

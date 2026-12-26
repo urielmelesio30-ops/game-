@@ -1,0 +1,13 @@
+{
+  "nome": "Él",
+  "pele": "#c68a5e",
+  "cabelo": { "estilo": "espetado", "cor": "#1a1412" },
+  "barba": { "tem": false, "cor": "#1a1412", "estilo": "cavanhaque" },
+  "roupa": { "cor": "#23283a", "icone": null },
+  "calca": "#1c1f28",
+  "sapato": "#15110f",
+  "oculos": { "tem": false, "cor": "#151515" },
+  "batom": null,
+  "ombros": 1.0,
+  "voz": "K3TeN3ZVK8WnOeJ0NYqZ"
+}

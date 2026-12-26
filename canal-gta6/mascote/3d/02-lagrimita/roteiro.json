@@ -1,0 +1,67 @@
+{
+  "titulo": "Lagrimita",
+  "cenario": "azotea",
+  "vozes": {
+    "modelo": "eleven_multilingual_v2",
+    "velocidade": 0.95,
+    "estabilidade": 0.45
+  },
+  "falas": [
+    {
+      "quem": "pessoa",
+      "texto": "Me fui lejos pensando que así te iba a olvidar.",
+      "emocao": "cansado",
+      "pausa_antes": 1.2
+    },
+    {
+      "quem": "ajudante",
+      "texto": "Pero la ves en todos lados: en el café, en su canción, a las tres de la mañana.",
+      "reacao": "duvida",
+      "holograma": {
+        "tipo": "lista",
+        "titulo": "Me la recuerda",
+        "itens": [
+          "El café de la esquina",
+          "Su canción",
+          "Las 3:07 a. m."
+        ],
+        "status": [
+          "",
+          "ella"
+        ],
+        "fim": "siempre"
+      },
+      "pausa_antes": 1.8
+    },
+    {
+      "quem": "pessoa",
+      "texto": "Le escribo y lo borro. Siempre lo borro.",
+      "emocao": "duvida",
+      "pausa_antes": 1.8
+    },
+    {
+      "quem": "ajudante",
+      "texto": "No lo va a leer. Pero está bien extrañarla.",
+      "reacao": "cansado",
+      "holograma": {
+        "tipo": "mensagem",
+        "titulo": "Chat",
+        "de": "Tú",
+        "texto": "Te extraño",
+        "resposta": "Mensaje eliminado"
+      },
+      "pausa_antes": 1.8
+    },
+    {
+      "quem": "pessoa",
+      "texto": "Sé que no me necesita. Pero yo todavía la recuerdo.",
+      "emocao": "neutro",
+      "plano": [
+        "medio",
+        "rosto"
+      ],
+      "pausa_antes": 1.8
+    }
+  ],
+  "plano_final": "olhos"
+}

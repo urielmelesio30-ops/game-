@@ -257,6 +257,56 @@ def ciudad_lejana(cx, cy0, n, rng, vent):
             caja((x + rng.uniform(-0.9, 0.9), y - 3.1, rng.uniform(-11, h - 12)), (0.2, 0.02, 0.14), vent[int(rng.integers(0, len(vent)))])
 
 
+def fondo_ciudad(ox, rng):
+    """Lo que se ve desde el balcón: luna con halo, nubes iluminadas, noria, torre del reloj, puente y neones."""
+    sc = bpy.context.scene
+    esfera((ox - 14, 70, 30), 4.0, mat_solido("luna_d", (240, 240, 255), emis=(235, 240, 255), fuerza=10))
+    esfera((ox - 14, 72, 30), 9.0, mat_solido("halo", (90, 100, 180), emis=(90, 100, 200), fuerza=0.25))
+    nube = mat_solido("nube", (60, 50, 90), emis=(110, 80, 150), fuerza=0.35)
+    for k in range(14):
+        esfera((ox + rng.uniform(-50, 50), rng.uniform(60, 90), rng.uniform(18, 34)), rng.uniform(4, 9), nube, esc=(2.6, 1, 0.6), seg=12)
+    # noria
+    nor = vacio((ox + 16, 46, 2))
+    aro = mat_solido("noria", (40, 40, 60), emis=(120, 190, 255), fuerza=5)
+    bpy.ops.mesh.primitive_torus_add(major_radius=11, minor_radius=0.25, major_segments=64, minor_segments=6, rotation=(R(90), 0, 0))
+    obj(bpy.context.object, aro, nor)
+    cab = [mat_solido("cabina_a", (40, 30, 40), emis=(255, 150, 200), fuerza=12), mat_solido("cabina_b", (40, 30, 40), emis=(255, 214, 140), fuerza=12)]
+    for i in range(18):
+        a = i / 18 * 2 * math.pi
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.08, depth=11, location=(math.cos(a) * 5.5, 0, math.sin(a) * 5.5), rotation=(0, -a + R(90), 0), vertices=6)
+        obj(bpy.context.object, mat_solido("radio", (30, 30, 40), emis=(80, 140, 255), fuerza=2.5), nor)
+        esfera((math.cos(a) * 11, 0, math.sin(a) * 11), 0.55, cab[i % 2], nor, seg=10)
+    clave(nor, "rotation_euler", (0, 0, 0), 0); clave(nor, "rotation_euler", (0, R(25), 0), F(TOTAL))
+    for fc in nor.animation_data.action.fcurves if hasattr(nor.animation_data.action, "fcurves") else []:
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    for sx in (-1, 1):
+        cil((ox + 16 + sx * 3.2, 46.5, -5), 0.35, 16, mat_solido("pata_noria", (20, 22, 32)), rot=(0, sx * R(-14), 0))
+    # torre del reloj
+    caja((ox - 11, 40, -2), (1.8, 1.8, 20), mat_solido("torre", (40, 36, 52)))
+    caja((ox - 11, 40, 19.5), (2.1, 2.1, 2.1), mat_solido("torre_alta", (52, 46, 64)))
+    bpy.ops.mesh.primitive_cylinder_add(radius=1.5, depth=0.1, location=(ox - 11, 37.85, 19.5), rotation=(R(90), 0, 0), vertices=32)
+    obj(bpy.context.object, mat_solido("reloj", (255, 230, 180), emis=(255, 225, 170), fuerza=6))
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=2.9, depth=6, location=(ox - 11, 40, 24.5), rotation=(0, 0, R(45)))
+    obj(bpy.context.object, mat_solido("tejado", (30, 28, 40)), suave=False)
+    # puente iluminado sobre un río oscuro
+    caja((ox, 26, -11.5), (60, 4, 0.1), mat_solido("rio", (10, 14, 28), 0.05))
+    luzp = mat_solido("luz_puente", (40, 40, 40), emis=(255, 200, 130), fuerza=10)
+    caja((ox - 4, 26, -8), (22, 0.6, 0.25), mat_solido("puente", (30, 30, 40)))
+    for k in range(23):
+        esfera((ox - 25 + k * 1.9, 25.3, -7.4), 0.18, luzp, seg=8)
+    # neones en edificios cercanos
+    neon = [mat_solido("neon_r", (40, 20, 30), emis=(255, 70, 120), fuerza=14), mat_solido("neon_c", (20, 30, 40), emis=(80, 220, 255), fuerza=14),
+            mat_solido("neon_m", (30, 20, 40), emis=(190, 110, 255), fuerza=14)]
+    for k in range(9):
+        x = ox + rng.uniform(-14, 14); y = rng.uniform(12, 20)
+        caja((x, y, rng.uniform(-4, 3)), (rng.uniform(0.6, 1.6), 0.03, rng.uniform(0.12, 0.3)), neon[k % 3])
+    # luz ambiental de la ciudad hacia el balcón
+    l = bpy.data.lights.new("brillo_ciudad", "AREA"); l.energy = 120; l.size = 8; l.color = (0.65, 0.6, 1.0)
+    o = bpy.data.objects.new("brillo_ciudad", l); o.location = (ox, 9, 1.5); sc.collection.objects.link(o)
+    o.rotation_euler = (Vector((ox, 3.2, 1.2)) - Vector((ox, 9, 1.5))).to_track_quat("-Z", "Y").to_euler()
+
+
 def calle(rng, vent):
     """Calle mojada de noche en una ciudad lejana (origen). Acera en y 1.2..3, fachadas en y 3.2."""
     asfalto = mat_solido("asfalto", (22, 24, 30), 0.12)           # mojado: refleja
@@ -274,10 +324,17 @@ def calle(rng, vent):
                     caja((fx, 3.19, fy), (0.22, 0.01, 0.32), vent[int(rng.integers(0, len(vent)))])
         x += w + 0.05; k += 1
     # café con ventanal cálido (x≈2) y el recuerdo de ella dentro
-    caja((2.0, 3.17, 1.05), (1.1, 0.02, 0.75), mat_solido("cafe_luz", (255, 200, 140), emis=(255, 196, 130), fuerza=3.5))
+    caja((2.0, 3.17, 1.05), (1.1, 0.02, 0.75), mat_solido("cafe_luz", (255, 200, 140), emis=(255, 196, 130), fuerza=1.1))
     caja((2.0, 2.95, 2.05), (1.25, 0.32, 0.06), mat_solido("toldo", (24, 64, 48), 0.6), rot=(R(-18), 0, 0))
     for fx in (0.88, 3.12):
         caja((fx, 3.12, 1.05), (0.06, 0.08, 0.82), mat_solido("marco", (20, 22, 26)))
+    # neones en las fachadas y guirnalda de bombillas
+    for (x_, z_, c_) in ((-6.5, 3.4, (255, 70, 120)), (-1.6, 3.9, (80, 220, 255)), (5.6, 3.2, (190, 110, 255)), (8.5, 4.2, (255, 190, 90))):
+        caja((x_, 3.17, z_), (0.7, 0.03, 0.18), mat_solido(f"neonc{x_}", (30, 20, 30), emis=c_, fuerza=12))
+    bomb = mat_solido("bombilla", (60, 50, 40), emis=(255, 200, 130), fuerza=14)
+    for k in range(40):
+        u = k / 39
+        esfera((-8 + 16 * u, 3.0, 3.6 - math.sin(u * math.pi * 3) ** 2 * 0.45), 0.045, bomb, seg=8)
     # farolas
     farol = mat_solido("farol", (255, 200, 120), emis=(255, 180, 100), fuerza=18)
     poste = mat_solido("poste", (24, 26, 30), 0.4, metal=0.6)
@@ -315,8 +372,12 @@ def hotel(ox, rng, vent):
     caja((ox, -1.4, 0.65), (1.0, 0.08, 0.4), mat_solido("cabecero", (40, 30, 28), 0.7))
     caja((ox + 1.35, -1.2, 0.28), (0.25, 0.25, 0.28), mat_solido("mesita", (40, 30, 28)))
     esfera((ox + 1.35, -1.2, 0.7), 0.12, mat_solido("lampara", (255, 210, 150), emis=(255, 190, 120), fuerza=6))
-    l = bpy.data.lights.new("lampara", "POINT"); l.energy = 20; l.color = (1, 0.75, 0.5)
+    l = bpy.data.lights.new("lampara", "POINT"); l.energy = 70; l.color = (1, 0.75, 0.5)
     lo = bpy.data.objects.new("lampara", l); lo.location = (ox + 1.35, -1.2, 0.85); bpy.context.scene.collection.objects.link(lo)
+    for pos_, en, colr in (((ox, -2.2, 2.2), 45, (0.6, 0.7, 1.0)), ((ox, 2.6, 2.0), 60, (0.5, 0.6, 1.0))):
+        l2 = bpy.data.lights.new("relleno", "AREA"); l2.energy = en; l2.size = 1.5; l2.color = colr
+        o2 = bpy.data.objects.new("relleno", l2); o2.location = pos_; bpy.context.scene.collection.objects.link(o2)
+        o2.rotation_euler = (Vector((ox, 0.3, 0.8)) - Vector(pos_)).to_track_quat("-Z", "Y").to_euler()
     # cortinas
     tela = mat_solido("cortina", (70, 80, 110), 0.95)
     cort = [caja((ox + s * 0.85, 1.86, 1.25), (0.18, 0.04, 1.2), tela) for s in (-1, 1)]
@@ -326,7 +387,8 @@ def hotel(ox, rng, vent):
     caja((ox, 3.55, 1.0), (1.6, 0.03, 0.03), baranda)
     for xx in np.arange(-1.5, 1.6, 0.25):
         caja((ox + xx, 3.55, 0.5), (0.012, 0.012, 0.5), baranda)
-    ciudad_lejana(ox, 14, 120, rng, vent)
+    ciudad_lejana(ox, 14, 160, rng, vent)
+    fondo_ciudad(ox, rng)
     return cort
 
 
@@ -343,8 +405,13 @@ def construir():
     sc.frame_start, sc.frame_end = 0, F(TOTAL)
     sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
     w = bpy.data.worlds.new("noche"); sc.world = w; w.use_nodes = True
-    w.node_tree.nodes["Background"].inputs["Color"].default_value = lin((14, 18, 34))
-    w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.5
+    N = w.node_tree.nodes; L = w.node_tree.links
+    bg = N["Background"]; bg.inputs["Strength"].default_value = 0.9
+    tc = N.new("ShaderNodeTexCoord"); sep = N.new("ShaderNodeSeparateXYZ"); cr = N.new("ShaderNodeValToRGB")
+    L.new(tc.outputs["Generated"], sep.inputs[0]); L.new(sep.outputs["Z"], cr.inputs["Fac"])
+    cr.color_ramp.elements[0].position = 0.45; cr.color_ramp.elements[0].color = lin((60, 40, 90))
+    cr.color_ramp.elements[1].position = 0.75; cr.color_ramp.elements[1].color = lin((10, 14, 38))
+    L.new(cr.outputs["Color"], bg.inputs["Color"])
     rng = np.random.default_rng(8)
     vent = [mat_solido(f"vent{k}", (20, 20, 26), emis=c, fuerza=f) for k, (c, f) in enumerate(
         (((255, 186, 110), 5), ((255, 226, 180), 3.5), ((130, 160, 255), 4), ((255, 110, 120), 3)))]
@@ -355,10 +422,13 @@ def construir():
     lo = bpy.data.objects.new("luna", luna); lo.rotation_euler = (R(60), 0, R(200)); sc.collection.objects.link(lo)
     # almas
     E["el"] = alma("AlmaEl", (110, 200, 255), (-3.5, 2.2, DE_PIE), ang=R(-90))
-    E["ella_cafe"] = alma("AlmaEllaCafe", (200, 160, 255), (2.0, 3.6, 0.55), ang=R(180), ella=True, escala=0.92)
+    E["ella_cafe"] = alma("AlmaEllaCafe", (200, 160, 255), (2.15, 2.75, 0.67), ang=R(150), ella=True, escala=0.92)
     E["ella"] = alma("AlmaElla", (200, 160, 255), (40.45, 3.25, DE_PIE * 0.92), ang=0, ella=True, escala=0.92)
     # silla del café para ella
-    caja((2.0, 3.55, 0.25), (0.22, 0.22, 0.03), mat_solido("silla", (40, 30, 26)))
+    caja((2.15, 2.78, 0.37), (0.2, 0.2, 0.03), mat_solido("silla", (40, 30, 26)))
+    caja((2.15, 2.78, 0.25), (0.03, 0.03, 0.13), mat_solido("silla", (40, 30, 26)))
+    caja((1.85, 2.45, 0.85), (0.25, 0.25, 0.02), mat_solido("mesa_cafe", (60, 44, 34)))
+    cil((1.85, 2.45, 0.48), 0.03, 0.74, mat_solido("silla", (40, 30, 26)))
     # móvil, lágrima
     E["movil"] = caja((0, 0.03, -0.02), (0.05, 0.004, 0.09), mat_solido("movil", (30, 40, 60), emis=(190, 215, 255), fuerza=6), E["el"]["mano_d"])
     E["lagrima"] = esfera((0, 0, 0), 0.018, mat_solido("lagrima", (220, 240, 255), emis=(200, 230, 255), fuerza=25), esc=(0.8, 0.8, 1.2))
@@ -459,15 +529,15 @@ def animar(E):
     # cámara: (inicio, fin) de cada plano = (posición, mira, distancia focal)
     X = lambda t: -3.6 + (1.55 + 3.6) * min(1, t / C[2])           # x del alma mientras camina
     planos = [
-        (0, C[1], ((X(0) + 1.4, 1.0, 0.45), (X(0), 2.2, 1.2), 30), ((X(C[1]) + 1.1, 1.05, 0.5), (X(C[1]), 2.2, 1.25), 30)),
+        (0, C[1], ((X(0) + 2.3, 0.2, 0.7), (X(0), 2.2, 1.25), 32), ((X(C[1]) + 2.0, 0.35, 0.75), (X(C[1]), 2.2, 1.3), 32)),
         (C[1], C[2], ((X(C[1]) + 0.6, -3.2, 1.0), (X(C[1]), 2.2, 1.3), 38), ((X(C[2]), -2.9, 1.1), (X(C[2]), 2.3, 1.35), 38)),
-        (C[2], C[3], ((0.55, 1.25, 1.55), (2.0, 3.5, 1.05), 40), ((0.75, 1.45, 1.5), (2.0, 3.5, 1.0), 44)),
-        (C[3], C[4], ((ox + 0.25, -1.9, 1.0), (ox, 0.4, 0.95), 34), ((ox + 0.15, -1.6, 1.0), (ox, 0.4, 0.95), 36)),
-        (C[4], C[5], ((ox - 0.15, -0.35, 1.25), (ox, 0.25, 0.95), 50), ((ox - 0.1, -0.3, 1.2), (ox, 0.25, 0.92), 55)),
+        (C[2], C[3], ((0.2, 0.6, 1.5), (1.95, 2.6, 1.05), 34), ((0.4, 0.85, 1.45), (1.95, 2.6, 1.0), 38)),
+        (C[3], C[4], ((ox + 0.4, -2.4, 1.2), (ox, 0.4, 0.85), 32), ((ox + 0.25, -2.1, 1.15), (ox, 0.4, 0.85), 34)),
+        (C[4], C[5], ((ox + 0.45, -0.75, 1.05), (ox, 0.25, 0.78), 38), ((ox + 0.4, -0.65, 1.0), (ox, 0.25, 0.76), 42)),
         (C[5], C[6], ((ox + 0.3, -0.6, 1.4), (ox - 0.2, 3.3, 1.5), 32), ((ox + 0.2, 0.2, 1.4), (ox - 0.2, 3.4, 1.5), 32)),
-        (C[6], C[7], ((ox + 0.55, 3.75, 1.7), (ox - 0.2, 3.3, 1.62), 60), ((ox + 0.45, 3.7, 1.62), (ox - 0.18, 3.35, 1.5), 70)),
+        (C[6], C[7], ((ox + 0.6, 4.45, 1.75), (ox - 0.22, 3.3, 1.55), 35), ((ox + 0.5, 4.3, 1.7), (ox - 0.2, 3.32, 1.5), 40)),
         (C[7], C[9], ((ox, 1.0, 1.45), (ox + 0.1, 3.3, 1.35), 34), ((ox, 1.6, 1.5), (ox + 0.1, 3.3, 1.4), 38)),
-        (C[9], TOTAL, ((ox - 0.2, 2.4, 1.7), (ox - 0.2, 3.4, 1.5), 32), ((ox - 0.2, 1.2, 3.4), (ox - 0.2, 6.0, 1.2), 28)),
+        (C[9], TOTAL, ((ox - 0.2, 1.4, 1.9), (ox - 0.2, 3.4, 1.4), 32), ((ox - 0.2, 0.2, 3.6), (ox - 0.2, 6.0, 1.0), 28)),
     ]
     for t0, t1, a, b in planos:
         for t, (pos, mi, lens) in ((t0, a), (t1 - 1 / FPS, b)):
@@ -614,7 +684,7 @@ def montar(muestra=False, cancion=None):
         if C[4] <= t < C[5]:
             b = chat(t - C[4])
             if b:
-                fr.alpha_composite(b, ((W - b.width) // 2, 1060))
+                fr.alpha_composite(b, ((W - b.width) // 2, 900))
         for t0_, nom, txt in VOCES:
             d_ = durs[nom]
             if t0_ <= t < t0_ + d_ + 0.9:

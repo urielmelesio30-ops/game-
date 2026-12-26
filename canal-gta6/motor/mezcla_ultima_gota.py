@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Audio de «La última gota» (vídeo del usuario, imagen intacta): la canción en dos tramos unidos en el compás
-(fundido de un tiempo, volumen igualado), voces de ElevenLabs en el segundo de cada subtítulo, la música baja
+"""Audio de «La última gota» (vídeo del usuario, imagen intacta): la canción en un tramo continuo elegido para que
+el coro entre con la lágrima, voces de ElevenLabs en el segundo de cada subtítulo, la música baja
 cuando hablan, aviso del móvil y normalización a -14 LUFS. Uso: python mezcla_ultima_gota.py VIDEO CANCION"""
 import json, os, subprocess, sys
 import numpy as np
@@ -12,8 +12,6 @@ VIDEO, CANCION = sys.argv[1], sys.argv[2]
 SR = 48000
 DUR = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", VIDEO], capture_output=True, text=True).stdout)
 N = int(DUR * SR)
-OFF_A, OFF_B = 47.37, 113.77      # canción: tramo A desde 0:47.37; tramo B alineado al compás (un tiempo antes que el corte original)
-UNION, TIEMPO = 36.48, 0.79       # la unión cae en el tiempo fuerte del compás; fundido de un tiempo
 AVISO = 55.15
 
 
@@ -28,60 +26,24 @@ def rms(x):
     return float(np.sqrt(np.mean(x ** 2)) + 1e-9)
 
 
-# --- canción
-a = leer(CANCION, OFF_A, UNION + 0.2)
-b = leer(CANCION, OFF_B + UNION - TIEMPO, DUR - (UNION - TIEMPO) + 0.2)
-g = rms(a[int((UNION - 4) * SR):int((UNION - TIEMPO) * SR)]) / rms(b[int(TIEMPO * SR):int((TIEMPO + 4) * SR)])
-b *= min(1.4, max(0.7, g))
-mus = np.zeros((N, 2), np.float32)
-from scipy.signal import butter, sosfilt
-
-
-def barrido(x, cortes, tipo):
-    """Filtro que se va moviendo: mezcla versiones filtradas con distintos cortes a lo largo del tramo."""
-    vers = [sosfilt(butter(2, c / (SR / 2), btype=tipo, output="sos"), x, axis=0) if c else x for c in cortes]
-    n = len(x); out = np.zeros_like(x)
-    pos = np.linspace(0, len(vers) - 1, n)
-    for j in range(len(vers)):
-        w = np.clip(1 - np.abs(pos - j), 0, 1)[:, None]
-        out += vers[j] * w
-    return out
-
-
-# tramo A hasta un compás antes de la lágrima; en ese compás se va "bajo el agua" y deja un eco
-T0 = UNION - 2 * TIEMPO                                   # empieza la transición (2 tiempos antes del golpe)
-i0, i1 = int(T0 * SR), int(UNION * SR)
-mus[:i0] = a[:i0]
-tr = a[i0:i1].copy()
-tr = barrido(tr, [None, 6000, 2500, 1200, 600, 350], "lowpass")
-caida = np.cos(np.linspace(0, np.pi / 2, i1 - i0))[:, None]
-mus[i0:i1] += tr * caida
-# cola de eco del tramo A (reverb sintética de 2.5 s) que se funde con el tramo B
-rng = np.random.default_rng(7)
-L = int(2.5 * SR)
-ir = (rng.standard_normal(L) * np.exp(-np.arange(L) / (0.55 * SR))).astype(np.float32); ir[:int(0.01 * SR)] = 0; ir /= np.sqrt(np.sum(ir ** 2))
+# --- canción: un solo tramo continuo, sin cortes. El silencio de antes del coro cae justo antes de la lágrima
+# y el coro entra exactamente cuando cae (0:51.43 de la canción = 36.48 s del vídeo).
+INICIO_CANCION = 51.43 - 36.48
+mus = leer(CANCION, INICIO_CANCION, DUR + 0.2)[:N]
+if len(mus) < N:
+    mus = np.pad(mus, ((0, N - len(mus)), (0, 0)))
+fi = int(0.35 * SR); mus[:fi] *= np.linspace(0, 1, fi)[:, None]
+f = int(3.0 * SR); mus[-f:] *= np.linspace(1, 0, f)[:, None] ** 2          # cierre suave
+# gota de agua suave justo en la lágrima
 from scipy.signal import fftconvolve
-fuente = barrido(a[i0:i1].copy(), [1500, 900, 600], "lowpass") * np.hanning(2 * (i1 - i0))[i1 - i0:, None]
-cola = np.stack([fftconvolve(fuente[:, c], ir)[: (i1 - i0) + L] for c in range(2)], 1) * 0.55
-e = min(N, i0 + len(cola)); mus[i0:e] += cola[:e - i0]
-# tramo B: entra desde abajo (filtro que se abre) y golpea en el tiempo fuerte, justo con la lágrima
-ib0 = int((UNION - TIEMPO * 2) * SR)
-b_ini = b[:i1 - ib0].copy() if (UNION - TIEMPO) * SR <= ib0 + len(b) else None
-off_b = int(TIEMPO * SR)                                  # b empieza en (UNION - TIEMPO); retrocede un tiempo más con leer()
-b2 = leer(CANCION, OFF_B + UNION - 2 * TIEMPO, DUR - (UNION - 2 * TIEMPO) + 0.2) * min(1.4, max(0.7, g))
-entra = b2[:i1 - ib0].copy()
-entra = barrido(entra, [900, 500, 250, 120, None], "highpass")
-sube = (np.sin(np.linspace(0, np.pi / 2, i1 - ib0)) ** 2)[:, None]
-mus[ib0:i1] += entra * sube
-resto = min(N - i1, len(b2) - (i1 - ib0))
-mus[i1:i1 + resto] += b2[i1 - ib0:i1 - ib0 + resto]
-# gota de agua en el golpe (coincide con la lágrima)
+rng = np.random.default_rng(7)
+L = int(2.0 * SR)
+ir = (rng.standard_normal(L) * np.exp(-np.arange(L) / (0.45 * SR))).astype(np.float32); ir /= np.sqrt(np.sum(ir ** 2))
 tg = np.arange(int(0.6 * SR)) / SR
 fq = 1800 * np.exp(-tg * 14) + 650
-gota = (np.sin(2 * np.pi * np.cumsum(fq) / SR) * np.exp(-tg * 11) * 0.28).astype(np.float32)
-gota = np.stack([fftconvolve(gota, ir * 0.5)[:len(gota) + L // 2] + np.pad(gota, (0, L // 2))] * 2, 1)
-s_ = int((UNION - 0.02) * SR); e_ = min(N, s_ + len(gota)); mus[s_:e_] += gota[:e_ - s_]
-f = int(2.2 * SR); mus[-f:] *= np.linspace(1, 0, f)[:, None] ** 2          # cierre suave
+gota = (np.sin(2 * np.pi * np.cumsum(fq) / SR) * np.exp(-tg * 11) * 0.22).astype(np.float32)
+gota = fftconvolve(gota, ir * 0.45)[:len(gota) + L // 2] + np.pad(gota, (0, L // 2))
+s_ = int(36.45 * SR); e_ = min(N, s_ + len(gota)); mus[s_:e_] += gota[:e_ - s_, None]
 
 # --- voces: se conservan respiros, entradas y salidas suaves, mismo volumen entre personajes y algo de sala
 guion = json.load(open(os.path.join(SAL, "guion.json")))

@@ -26,9 +26,10 @@ def rms(x):
     return float(np.sqrt(np.mean(x ** 2)) + 1e-9)
 
 
-# --- canción: un solo tramo continuo, sin cortes. El silencio de antes del coro cae justo antes de la lágrima
-# y el coro entra exactamente cuando cae (0:51.43 de la canción = 36.48 s del vídeo).
-INICIO_CANCION = 51.43 - 36.48
+# --- canción: un solo tramo continuo, sin cortes, colocado para que la letra «derramé una lagrimita por ti»
+# (2:30.94 de la canción, segunda vez que se canta) empiece cuando sale la lágrima (36.4 s del vídeo) y
+# «lagrimita» suene mientras cae. La tercera vez que se canta cae en la disolución final y la tarjeta queda en el outro.
+INICIO_CANCION = 150.94 - 36.4
 mus = leer(CANCION, INICIO_CANCION, DUR + 0.2)[:N]
 if len(mus) < N:
     mus = np.pad(mus, ((0, N - len(mus)), (0, 0)))
@@ -43,7 +44,7 @@ tg = np.arange(int(0.6 * SR)) / SR
 fq = 1800 * np.exp(-tg * 14) + 650
 gota = (np.sin(2 * np.pi * np.cumsum(fq) / SR) * np.exp(-tg * 11) * 0.22).astype(np.float32)
 gota = fftconvolve(gota, ir * 0.45)[:len(gota) + L // 2] + np.pad(gota, (0, L // 2))
-s_ = int(36.45 * SR); e_ = min(N, s_ + len(gota)); mus[s_:e_] += gota[:e_ - s_, None]
+s_ = int(38.0 * SR); e_ = min(N, s_ + len(gota)); mus[s_:e_] += gota[:e_ - s_, None]
 
 # --- voces: se conservan respiros, entradas y salidas suaves, mismo volumen entre personajes y algo de sala
 guion = json.load(open(os.path.join(SAL, "guion.json")))

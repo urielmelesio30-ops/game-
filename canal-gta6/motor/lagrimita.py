@@ -28,6 +28,9 @@ VOCES = [(0.35, "v1", "Me fui lejos… pensando que así te iba a olvidar."),
          (30.4, "v5", "Pero yo todavía te recuerdo.")]
 
 
+R = math.radians
+
+
 def F(t):
     return int(round(t * FPS))
 
@@ -60,17 +63,34 @@ def emision(m):
 
 
 def mat_alma(nombre, rgb, fuerza=2.2, alfa=0.12):
-    """Fantasma: casi transparente de frente, brillante en los bordes. Devuelve (material, nodo de fuerza, nodo de mezcla)."""
+    """Holograma: translúcido, bordes que brillan (fresnel), líneas de escaneo que suben y un leve parpadeo de señal.
+    Devuelve (material, socket de visibilidad 0..1)."""
     m = bpy.data.materials.new(nombre); m.use_nodes = True
     N = m.node_tree.nodes; L = m.node_tree.links
     N.clear()
     out = N.new("ShaderNodeOutputMaterial")
-    lw = N.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.4
+    lw = N.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.45
     mr = N.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = alfa; mr.inputs["To Max"].default_value = 1.0
     L.new(lw.outputs["Facing"], mr.inputs["Value"])
+    # líneas de escaneo horizontales que suben
+    tc = N.new("ShaderNodeTexCoord"); mp = N.new("ShaderNodeMapping")
+    L.new(tc.outputs["Object"], mp.inputs["Vector"])
+    dz = mp.inputs["Location"].driver_add("default_value", 2)
+    dz.driver.type = "SCRIPTED"; dz.driver.expression = "-frame*0.006"
+    ola = N.new("ShaderNodeTexWave"); ola.wave_type = "BANDS"; ola.bands_direction = "Z"
+    ola.inputs["Scale"].default_value = 9.0; ola.inputs["Distortion"].default_value = 0.0
+    L.new(mp.outputs["Vector"], ola.inputs["Vector"])
+    lin_ = N.new("ShaderNodeMapRange"); lin_.inputs["To Min"].default_value = 0.55; lin_.inputs["To Max"].default_value = 1.25
+    L.new(ola.outputs["Fac"], lin_.inputs["Value"])
+    a1 = N.new("ShaderNodeMath"); a1.operation = "MULTIPLY"
+    L.new(mr.outputs["Result"], a1.inputs[0]); L.new(lin_.outputs["Result"], a1.inputs[1])
     mul = N.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = 1.0   # visibilidad 0..1
-    L.new(mr.outputs["Result"], mul.inputs[0])
-    em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = lin(rgb); em.inputs["Strength"].default_value = fuerza
+    mul.use_clamp = True
+    L.new(a1.outputs[0], mul.inputs[0])
+    em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = lin(rgb)
+    df = em.inputs["Strength"].driver_add("default_value")
+    df.driver.type = "SCRIPTED"
+    df.driver.expression = f"{fuerza}*(0.88+0.12*sin(frame*1.9))*(0.35 if (frame % 97) in (3, 4) else 1.0)"
     tr = N.new("ShaderNodeBsdfTransparent")
     mix = N.new("ShaderNodeMixShader")
     L.new(mul.outputs[0], mix.inputs["Fac"])
@@ -130,50 +150,60 @@ def ocultar(o, desde, hasta=None):
 
 
 # ------------------------------------------------------------- almas (metaballs articulados)
+def pieza(tipo, loc, m, padre, esc=(1, 1, 1), rot=(0, 0, 0), **kw):
+    """Pieza low-poly con caras planas (facetas que atrapan el brillo del borde)."""
+    if tipo == "ico":
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=kw.get("sub", 1), radius=kw.get("r", 0.1), location=loc, rotation=rot)
+    elif tipo == "cono":
+        bpy.ops.mesh.primitive_cone_add(vertices=kw.get("lados", 6), radius1=kw["r1"], radius2=kw["r2"], depth=kw["h"], location=loc, rotation=rot)
+    else:
+        bpy.ops.mesh.primitive_cube_add(location=loc, rotation=rot)
+    o = bpy.context.object; o.scale = esc
+    return obj(o, m, padre, suave=False)
+
+
 def alma(nombre, color, pos, ang=0.0, ella=False, escala=1.0):
-    m, vis = mat_alma(nombre, color)
+    """Alma low-poly translúcida: cuerpo facetado, capucha (él) o melena con coleta (ella) y un corazón de luz."""
+    m, vis = mat_alma(nombre, color, fuerza=2.6, alfa=0.14)
     root = vacio(pos); root.rotation_euler = (0, 0, ang); root.scale = (escala,) * 3
     J = dict(root=root, vis=vis, mat=m)
-
-    def bola(padre, loc, r):
-        mb = bpy.data.metaballs.new(nombre)
-        mb.resolution = 0.05; mb.render_resolution = 0.022; mb.threshold = 0.6
-        e = mb.elements.new(); e.co = (0, 0, 0); e.radius = r; e.stiffness = 2.0
-        o = bpy.data.objects.new(nombre, mb); bpy.context.scene.collection.objects.link(o)
-        o.parent = padre; o.location = loc
-        if not mb.materials:
-            mb.materials.append(m)
-        return o
-
     esp = vacio((0, 0, 0), root); J["espalda"] = esp
-    for z, r in ((0.06, 0.2), (0.22, 0.22), (0.38, 0.21)):
-        bola(esp, (0, 0, z), r)
+    pieza("cono", (0, 0, 0.06), m, esp, r1=0.14, r2=0.17, h=0.16)                       # cadera
+    pieza("cono", (0, 0, 0.31), m, esp, r1=0.15 if ella else 0.17, r2=0.21 if ella else 0.24, h=0.36, lados=7)   # torso
+    pieza("cono", (0, 0, 0.51), m, esp, r1=0.07, r2=0.05, h=0.08)                       # cuello
     cab = vacio((0, 0, 0.56), esp); J["cabeza"] = cab
-    bola(cab, (0, 0, 0.0), 0.08)
-    bola(cab, (0, 0.01, 0.16), 0.2)
+    pieza("ico", (0, 0.01, 0.15), m, cab, r=0.15, sub=1, esc=(0.95, 1, 1.08))
     if ella:
-        for p, r in (((0, -0.07, 0.14), 0.18), ((0, -0.09, 0.0), 0.15), ((0.09, -0.06, 0.02), 0.11), ((-0.09, -0.06, 0.02), 0.11)):
-            bola(cab, p, r)
+        pieza("ico", (0, -0.05, 0.13), m, cab, r=0.165, sub=1, esc=(1.05, 0.85, 1.25))           # melena
+        pieza("cono", (0, -0.16, 0.06), m, cab, r1=0.04, r2=0.09, h=0.3, rot=(R(-160), 0, 0))     # coleta
+    else:
+        pieza("ico", (0, -0.04, 0.12), m, cab, r=0.18, sub=1, esc=(1.08, 0.95, 1.12))            # capucha
+        pieza("cono", (0, -0.05, -0.02), m, cab, r1=0.21, r2=0.12, h=0.12)                       # cuello de la sudadera
+    # corazón de luz: él lleva una lagrimita azul; ella, un cristal rosa
+    if ella:
+        nucleo = pieza("ico", (0.05, 0.12, 0.36), mat_solido("nucleo_" + nombre, color, emis=color, fuerza=14), esp, r=0.035, sub=0, esc=(0.8, 0.8, 1.2))
+    else:
+        mn = mat_solido("nucleo_" + nombre, (210, 235, 255), emis=(180, 220, 255), fuerza=14)
+        nucleo = pieza("ico", (0.05, 0.13, 0.34), mn, esp, r=0.03, sub=1)
+        pieza("cono", (0.05, 0.13, 0.385), mn, esp, r1=0.026, r2=0.0, h=0.05, lados=8)
+    J["nucleo"] = nucleo
+    l = bpy.data.lights.new("luz_" + nombre, "POINT"); l.energy = 3; l.color = tuple(v / 255 for v in color)
+    lo = bpy.data.objects.new("luz_" + nombre, l); lo.parent = esp; lo.location = (0.05, 0.2, 0.35); bpy.context.scene.collection.objects.link(lo)
     for lado, s in (("i", -1), ("d", 1)):
-        hom = vacio((s * 0.2, 0, 0.42), esp); J["brazo_" + lado] = hom
-        for d in (0.0, 0.13, 0.26):
-            bola(hom, (0, 0, -d), 0.085)
+        hom = vacio((s * 0.21, 0, 0.44), esp); J["brazo_" + lado] = hom
+        pieza("cono", (0, 0, -0.13), m, hom, r1=0.05, r2=0.068, h=0.27, lados=5)
         codo = vacio((0, 0, -0.28), hom); J["codo_" + lado] = codo
-        for d in (0.0, 0.12, 0.24):
-            bola(codo, (0, 0, -d), 0.075)
-        mano = vacio((0, 0, -0.28), codo); J["mano_" + lado] = mano
-        bola(mano, (0, 0, 0), 0.075)
-        cad = vacio((s * 0.1, 0, -0.02), root); J["pierna_" + lado] = cad
-        for d, r in ((0.0, 0.12), (0.14, 0.11), (0.28, 0.1), (0.4, 0.09)):
-            bola(cad, (0, 0, -d), r)
+        pieza("cono", (0, 0, -0.12), m, codo, r1=0.04, r2=0.052, h=0.25, lados=5)
+        mano = vacio((0, 0, -0.27), codo); J["mano_" + lado] = mano
+        pieza("ico", (0, 0, -0.02), m, mano, r=0.05, sub=0)
+        cad = vacio((s * 0.095, 0, -0.02), root); J["pierna_" + lado] = cad
+        pieza("cono", (0, 0, -0.2), m, cad, r1=0.065, r2=0.09, h=0.42, lados=5)
         rod = vacio((0, 0, -0.42), cad); J["rodilla_" + lado] = rod
-        for d, r in ((0.0, 0.085), (0.14, 0.08), (0.28, 0.075), (0.4, 0.07)):
-            bola(rod, (0, 0, -d), r)
-        bola(rod, (0, 0.06, -0.45), 0.075)
+        pieza("cono", (0, 0, -0.2), m, rod, r1=0.05, r2=0.065, h=0.42, lados=5)
+        pieza("caja", (0, 0.05, -0.43), m, rod, esc=(0.055, 0.1, 0.035))
     return J
 
 
-R = math.radians
 DE_PIE = 0.9          # altura de la cadera de pie
 POSES = {
     "pie": {},
@@ -324,9 +354,9 @@ def construir():
     luna = bpy.data.lights.new("luna", "SUN"); luna.energy = 0.25; luna.color = (0.6, 0.7, 1.0)
     lo = bpy.data.objects.new("luna", luna); lo.rotation_euler = (R(60), 0, R(200)); sc.collection.objects.link(lo)
     # almas
-    E["el"] = alma("AlmaEl", (150, 205, 255), (-3.5, 2.2, DE_PIE), ang=R(-90))
-    E["ella_cafe"] = alma("AlmaEllaCafe", (255, 170, 210), (2.0, 3.6, 0.55), ang=R(180), ella=True, escala=0.92)
-    E["ella"] = alma("AlmaElla", (255, 170, 210), (40.45, 3.25, DE_PIE * 0.92), ang=0, ella=True, escala=0.92)
+    E["el"] = alma("AlmaEl", (110, 200, 255), (-3.5, 2.2, DE_PIE), ang=R(-90))
+    E["ella_cafe"] = alma("AlmaEllaCafe", (200, 160, 255), (2.0, 3.6, 0.55), ang=R(180), ella=True, escala=0.92)
+    E["ella"] = alma("AlmaElla", (200, 160, 255), (40.45, 3.25, DE_PIE * 0.92), ang=0, ella=True, escala=0.92)
     # silla del café para ella
     caja((2.0, 3.55, 0.25), (0.22, 0.22, 0.03), mat_solido("silla", (40, 30, 26)))
     # móvil, lágrima
@@ -356,6 +386,18 @@ def animar(E):
     cam, mira = E["cam"], E["mira"]
     # S1–S2: camina por la acera bajo la lluvia hasta el café (x≈1.6) y lo mira
     caminar(el, ((-3.6, 2.2), (1.55, 2.2)), 0, C[2], ang=R(-90))
+    huella = mat_solido("huella", (170, 215, 255), emis=(150, 205, 255), fuerza=8)
+    for k in range(int(C[2] / 0.53)):
+        t = 0.3 + k * 0.53
+        x = -3.6 + (1.55 + 3.6) * min(1, t / C[2])
+        hu = caja((x, 2.2 + (0.09 if k % 2 else -0.09), 0.125), (0.09, 0.05, 0.004), huella)
+        clave(hu, "scale", (0.09, 0.05, 0.004), F(t + 0.2)); clave(hu, "scale", (0.001, 0.001, 0.001), F(t + 1.6))
+        ocultar(hu, F(t), F(t + 1.6))
+    for J_ in (el, ella):
+        n = J_["nucleo"]; e0 = tuple(n.scale)
+        for k in range(int(TOTAL / 0.79) + 1):
+            t = k * 0.79
+            clave(n, "scale", tuple(v * 1.35 for v in e0), F(t)); clave(n, "scale", e0, F(t + 0.35))
     pose(el, "triste", F(C[2]) + 2)
     pose(el, "mirar_ventana", F(C[2] + 0.9))
     pose(el, "mirar_ventana", F(C[3] - 0.3))
@@ -448,26 +490,39 @@ def serif(t):
     return _f[t]
 
 
-TEXTOS = [  # (desde, hasta, texto, tamaño, y)
-    (0.0, C[1] - 0.2, "Me fui lejos para olvidarte", 92, 1240),
-    (C[2] + 0.3, C[3] - 0.3, "y te vi en todos lados", 80, 1320),
-    (C[4] + 0.2, C[5] - 0.3, "3:07 a. m.", 70, 1320),
-    (C[6] + 0.8, C[7] - 0.2, "una lagrimita", 96, 1300),
-    (C[8], C[9] - 0.3, "sé que no me necesitas", 80, 1320),
-    (C[10], TOTAL, "pero yo todavía te recuerdo", 76, 1300),
-]
+PIXEL = os.path.join(RAIZ, "fuentes", "Jersey10-Regular.ttf")
+_pf = {}
 
 
-def texto_img(txt, tam):
-    f = serif(tam)
-    l, t, r, b = f.getbbox(txt)
-    im = Image.new("RGBA", (r - l + 80, b - t + 80), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.text((40 - l, 40 - t), txt, font=f, fill=(255, 255, 255, 255))
-    glow = im.filter(ImageFilter.GaussianBlur(14))
-    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    out.alpha_composite(Image.eval(glow, lambda v: int(v * 0.8)))
-    out.alpha_composite(im)
+def pixel_txt(txt, tam=30, k=3, color=(255, 255, 255)):
+    """Texto pixel nítido: blanco con contorno negro, dibujado pequeño y ampliado sin suavizar."""
+    if tam not in _pf:
+        _pf[tam] = ImageFont.truetype(PIXEL, tam)
+    f = _pf[tam]
+    l, t, r, b = f.getbbox(txt, stroke_width=2)
+    im = Image.new("RGBA", (r - l + 6, b - t + 6), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im); d.fontmode = "1"
+    d.text((3 - l, 3 - t), txt, font=f, fill=color + (255,), stroke_width=2, stroke_fill=(0, 0, 0, 255))
+    return im.resize((im.width * k, im.height * k), Image.NEAREST)
+
+
+def subtitulo(texto, u):
+    """Frase de la voz en pixel, apareciendo palabra por palabra (u = fracción dicha)."""
+    pal = texto.split()
+    n = max(1, int(math.ceil(len(pal) * min(1, u * 1.15))))
+    lineas, act = [], ""
+    for p in pal[:n]:
+        prueba = (act + " " + p).strip()
+        if pixel_txt(prueba).width > W - 120 and act:
+            lineas.append(act); act = p
+        else:
+            act = prueba
+    lineas.append(act)
+    ims = [pixel_txt(x) for x in lineas]
+    out = Image.new("RGBA", (W, sum(i.height for i in ims) + 10 * len(ims)), (0, 0, 0, 0))
+    y = 0
+    for i in ims:
+        out.alpha_composite(i, ((W - i.width) // 2, y)); y += i.height + 10
     return out
 
 
@@ -492,7 +547,8 @@ def chat(tl):
     im = Image.new("RGBA", (620, 150), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle((0, 0, 619, 149), radius=60, fill=(30, 36, 52, 215), outline=(150, 190, 255, 160), width=3)
-    d.text((48, 26), txt, font=serif(84), fill=(235, 240, 255))
+    t_ = pixel_txt(txt or " ", 30, 3)
+    im.alpha_composite(t_, (40, (150 - t_.height) // 2))
     return im
 
 
@@ -503,7 +559,12 @@ def montar(muestra=False, cancion=None):
     yy, xx = np.mgrid[0:H, 0:W]
     vig = np.clip(((xx - W / 2) / (W * 0.7)) ** 2 + ((yy - H / 2) / (H * 0.62)) ** 2, 0, 1)[..., None]
     grano = [rng.normal(0, 5, (H // 2, W // 2, 1)).repeat(2, 0).repeat(2, 1) for _ in range(6)]
-    textos = [(a, b, texto_img(t, s), y) for a, b, t, s, y in TEXTOS]
+    durs = {}
+    for t0_, nom, txt in VOCES:
+        r_ = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                             os.path.join(SALIDA, "voces", nom + ".mp3")], capture_output=True, text=True)
+        durs[nom] = float(r_.stdout.strip() or 2.5)
+    reloj = pixel_txt("3:07 a. m.", 26, 3, (170, 210, 255))
     mp4 = os.path.join(SALIDA, "mudo.mp4")
     n = F(TOTAL)
     cuadros = range(n) if not muestra else [F((a + b) / 2) for a, b in zip(C[:-1], C[1:])] + [F(0)]
@@ -554,11 +615,13 @@ def montar(muestra=False, cancion=None):
             b = chat(t - C[4])
             if b:
                 fr.alpha_composite(b, ((W - b.width) // 2, 1060))
-        for a_, b_, im, y in textos:
-            if a_ <= t < b_:
-                al = min(1, (t - a_) / 0.5, (b_ - t) / 0.4) if a_ > 0 else min(1, (b_ - t) / 0.4)
-                tim = im.copy(); tim.putalpha(Image.eval(im.getchannel("A"), lambda v, al=al: int(v * al)))
-                fr.alpha_composite(tim, ((W - im.width) // 2, y - im.height // 2))
+        for t0_, nom, txt in VOCES:
+            d_ = durs[nom]
+            if t0_ <= t < t0_ + d_ + 0.9:
+                sub = subtitulo(txt, (t - t0_) / d_)
+                fr.alpha_composite(sub, (0, 1180))
+        if C[3] <= t < C[5]:
+            fr.alpha_composite(reloj, ((W - reloj.width) // 2, 300))
         out = np.asarray(fr.convert("RGB"))
         if muestra:
             Image.fromarray(out).resize((360, 640)).save(os.path.join(SALIDA, f"muestra_{fi:04d}.png"))
@@ -612,7 +675,7 @@ def portada():
     f = F(C[6] + 2.0); f -= f % PASO
     im = Image.open(os.path.join(SALIDA, "frames", f"f_{f:04d}.png")).convert("RGB").resize((W, H), Image.LANCZOS).convert("RGBA")
     im.alpha_composite(Image.new("RGBA", (W, H), (10, 14, 30, 70)))
-    t1 = texto_img("Lagrimita", 190); t2 = texto_img("una historia de almas que recuerdan", 58)
+    t1 = pixel_txt("Lagrimita", 44, 4); t2 = pixel_txt("almas que recuerdan", 24, 3, (190, 220, 255))
     im.alpha_composite(t1, ((W - t1.width) // 2, 760)); im.alpha_composite(t2, ((W - t2.width) // 2, 990))
     im.convert("RGB").save(os.path.join(SALIDA, "portada.png"))
 

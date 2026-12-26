@@ -1,0 +1,19 @@
+[
+ [1.0,  "narrador", "Dicen que uno viaja para olvidar."],
+ [5.0,  "narrador", "Mentira."],
+ [7.1,  "diego",    "Otra ciudad… y sigues saliendo en cada charco."],
+ [11.4, "vale",     "¡Acelera, que se nos va el sol!"],
+ [13.7, "vale",     "¿Me vas a olvidar?"],
+ [15.0, "diego",    "Ni queriendo."],
+ [16.4, "vale",     "Si un día me pierdes, búscame bailando."],
+ [19.3, "amigo",    "Ya, Diego. Hoy no se piensa en ella."],
+ [21.4, "diego",    "¿En quién?"],
+ [22.4, "dj",       "¡Arriba esas manos, que la noche apenas empieza!"],
+ [25.9, "diego",    "Todos bailan. Yo nomás veo a Vale."],
+ [28.4, "vale",     "¿Todavía te acuerdas de mí?"],
+ [30.4, "diego",    "Todos los días."],
+ [32.1, "diego",    "Tanto avión para llegar a lo mismo."],
+ [34.0, "diego",    "Una. Nomás una… y ya."],
+ [48.4, "narrador", "Y con esa última gota, por fin la soltó."],
+ [59.0, "diego",    "No puede ser…"]
+]

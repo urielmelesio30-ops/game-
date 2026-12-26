@@ -17,10 +17,10 @@ SLUG = "42-lagrimita"
 SALIDA = os.path.join(RAIZ, "salida", SLUG)
 FPS, PASO = 24, 2                 # se renderiza 1 de cada 2 (12 fps) y se funde al montar
 RW, RH, W, H = 540, 960, 1080, 1920
-INICIO, FIN = 50.6, 87.03         # fragmento de la canción
+INICIO, FIN = 50.6, 90.21         # fragmento de la canción
 TOTAL = FIN - INICIO
 # compases (en segundos del vídeo)
-C = [1.25, 4.45, 7.66, 10.86, 14.07, 17.25, 20.45, 23.66, 26.86, 30.07, 33.25, 36.43]
+C = [1.25, 4.45, 7.66, 10.86, 14.07, 17.25, 20.45, 23.66, 26.86, 30.07, 33.25, 36.43, 39.61]
 VOCES = [(0.35, "v1", "Me fui lejos… pensando que así te iba a olvidar."),
          (7.9, "v2", "Pero te veo en todos lados."),
          (14.3, "v3", "Te escribo a las tres de la mañana… y lo borro."),
@@ -622,6 +622,38 @@ def chat(tl):
     return im
 
 
+FIN_TARJETA = C[10] + 0.1
+REFLEXION = "Extrañar a alguien no significa que tengas que volver. A veces solo significa que fue real."
+
+
+def tarjeta_final(fondo, u):
+    """Cierre: fondo desenfocado y oscuro, carátula pixelada, título, álbum y una reflexión en letra pixel."""
+    bg = fondo.convert("RGB").filter(ImageFilter.GaussianBlur(int(6 + 18 * u))).convert("RGBA")
+    bg.alpha_composite(Image.new("RGBA", (W, H), (8, 8, 20, int(150 * u))))
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    car = os.path.join(SALIDA, "caratula.jpg")
+    y = 330
+    if os.path.exists(car):
+        c = Image.open(car).convert("RGB").resize((56, 56), Image.BILINEAR).resize((520, 520), Image.NEAREST).convert("RGBA")
+        capa.alpha_composite(c, ((W - 520) // 2, y)); y += 560
+    for txt, tam, col in (("Lagrimita -", 34, (255, 255, 255)), ("Feid & Álvaro Díaz", 34, (255, 255, 255)), ("BABYXXITA MOR - 2026", 22, (200, 205, 220))):
+        im = pixel_txt(txt, tam, 3, col); capa.alpha_composite(im, ((W - im.width) // 2, y)); y += im.height + 6
+    y += 30
+    pal, linea, lineas = REFLEXION.split(), "", []
+    for p in pal:
+        pr = (linea + " " + p).strip()
+        if pixel_txt(pr, 24, 3).width > W - 110 and linea:
+            lineas.append(linea); linea = p
+        else:
+            linea = pr
+    lineas.append(linea)
+    for l_ in lineas:
+        im = pixel_txt(l_, 24, 3); capa.alpha_composite(im, ((W - im.width) // 2, y)); y += im.height + 4
+    capa.putalpha(Image.eval(capa.getchannel("A"), lambda v: int(v * u)))
+    bg.alpha_composite(capa)
+    return bg
+
+
 def montar(muestra=False, cancion=None):
     frames = os.path.join(SALIDA, "frames")
     rng = np.random.default_rng(21)
@@ -637,7 +669,7 @@ def montar(muestra=False, cancion=None):
     reloj = pixel_txt("3:07 a. m.", 26, 3, (170, 210, 255))
     mp4 = os.path.join(SALIDA, "mudo.mp4")
     n = F(TOTAL)
-    cuadros = range(n) if not muestra else [F((a + b) / 2) for a, b in zip(C[:-1], C[1:])] + [F(0)]
+    cuadros = range(n) if not muestra else [F((a + b) / 2) for a, b in zip(C[:-1], C[1:])] + [F(0), F(TOTAL) - 4]
     ff = None if muestra else subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
          "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", mp4], stdin=subprocess.PIPE)
@@ -692,6 +724,8 @@ def montar(muestra=False, cancion=None):
                 fr.alpha_composite(sub, (0, 1180))
         if C[3] <= t < C[5]:
             fr.alpha_composite(reloj, ((W - reloj.width) // 2, 300))
+        if t >= FIN_TARJETA:
+            fr = tarjeta_final(fr, min(1.0, (t - FIN_TARJETA) / 0.7))
         out = np.asarray(fr.convert("RGB"))
         if muestra:
             Image.fromarray(out).resize((360, 640)).save(os.path.join(SALIDA, f"muestra_{fi:04d}.png"))
@@ -756,7 +790,7 @@ if __name__ == "__main__":
     cancion = sys.argv[sys.argv.index("--audio") + 1] if "--audio" in sys.argv else None
     sc, E = construir()
     animar(E)
-    lista = [F((a + b) / 2) for a, b in zip(C[:-1], C[1:])] + [0] if muestra else range(0, F(TOTAL) + 1, PASO)
+    lista = [F((a + b) / 2) for a, b in zip(C[:-1], C[1:])] + [0, F(TOTAL) - 4] if muestra else range(0, F(TOTAL) + 1, PASO)
     import time
     for fi in lista:
         fi -= fi % PASO

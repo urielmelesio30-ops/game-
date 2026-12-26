@@ -251,22 +251,22 @@ def caminar(J, ruta, t0, t1, z=DE_PIE, ang=None):
 def ciudad_lejana(cx, cy0, n, rng, vent):
     edif = mat_solido("edif_lejos", (14, 16, 26), 0.9)
     for k in range(n):
-        x = cx + rng.uniform(-35, 35); y = cy0 + rng.uniform(0, 60); h = rng.uniform(5, 30) * (1 + (y - cy0) / 50)
-        caja((x, y, h / 2 - 12), (rng.uniform(1, 3), rng.uniform(1, 3), h / 2), edif)
+        x = cx + rng.uniform(-35, 35); y = cy0 + rng.uniform(0, 60); h = rng.uniform(3, 13) * (1 + (y - cy0) / 80)
+        caja((x, y, h / 2 - 9), (rng.uniform(1, 3), rng.uniform(1, 3), h / 2), edif)
         for j in range(int(rng.integers(4, 12))):
-            caja((x + rng.uniform(-0.9, 0.9), y - 3.1, rng.uniform(-11, h - 12)), (0.2, 0.02, 0.14), vent[int(rng.integers(0, len(vent)))])
+            caja((x + rng.uniform(-0.9, 0.9), y - 3.1, rng.uniform(-8.5, h - 9)), (0.2, 0.02, 0.14), vent[int(rng.integers(0, len(vent)))])
 
 
 def fondo_ciudad(ox, rng):
     """Lo que se ve desde el balcón: luna con halo, nubes iluminadas, noria, torre del reloj, puente y neones."""
     sc = bpy.context.scene
-    esfera((ox - 14, 70, 30), 4.0, mat_solido("luna_d", (240, 240, 255), emis=(235, 240, 255), fuerza=10))
-    esfera((ox - 14, 72, 30), 9.0, mat_solido("halo", (90, 100, 180), emis=(90, 100, 200), fuerza=0.25))
+    esfera((ox - 5, 70, 22), 3.6, mat_solido("luna_d", (240, 240, 255), emis=(235, 240, 255), fuerza=10))
+    esfera((ox - 5, 72, 22), 8.0, mat_solido("halo", (90, 100, 180), emis=(90, 100, 200), fuerza=0.25))
     nube = mat_solido("nube", (60, 50, 90), emis=(110, 80, 150), fuerza=0.35)
     for k in range(14):
         esfera((ox + rng.uniform(-50, 50), rng.uniform(60, 90), rng.uniform(18, 34)), rng.uniform(4, 9), nube, esc=(2.6, 1, 0.6), seg=12)
     # noria
-    nor = vacio((ox + 16, 46, 2))
+    nor = vacio((ox + 7.5, 42, 4))
     aro = mat_solido("noria", (40, 40, 60), emis=(120, 190, 255), fuerza=5)
     bpy.ops.mesh.primitive_torus_add(major_radius=11, minor_radius=0.25, major_segments=64, minor_segments=6, rotation=(R(90), 0, 0))
     obj(bpy.context.object, aro, nor)
@@ -281,13 +281,13 @@ def fondo_ciudad(ox, rng):
         for kp in fc.keyframe_points:
             kp.interpolation = "LINEAR"
     for sx in (-1, 1):
-        cil((ox + 16 + sx * 3.2, 46.5, -5), 0.35, 16, mat_solido("pata_noria", (20, 22, 32)), rot=(0, sx * R(-14), 0))
+        cil((ox + 7.5 + sx * 3.2, 42.5, -3), 0.35, 16, mat_solido("pata_noria", (20, 22, 32)), rot=(0, sx * R(-14), 0))
     # torre del reloj
-    caja((ox - 11, 40, -2), (1.8, 1.8, 20), mat_solido("torre", (40, 36, 52)))
-    caja((ox - 11, 40, 19.5), (2.1, 2.1, 2.1), mat_solido("torre_alta", (52, 46, 64)))
-    bpy.ops.mesh.primitive_cylinder_add(radius=1.5, depth=0.1, location=(ox - 11, 37.85, 19.5), rotation=(R(90), 0, 0), vertices=32)
+    caja((ox - 6.5, 36, -2), (1.5, 1.5, 15), mat_solido("torre", (40, 36, 52)))
+    caja((ox - 6.5, 36, 14.5), (1.8, 1.8, 1.8), mat_solido("torre_alta", (52, 46, 64)))
+    bpy.ops.mesh.primitive_cylinder_add(radius=1.3, depth=0.1, location=(ox - 6.5, 34.15, 14.5), rotation=(R(90), 0, 0), vertices=32)
     obj(bpy.context.object, mat_solido("reloj", (255, 230, 180), emis=(255, 225, 170), fuerza=6))
-    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=2.9, depth=6, location=(ox - 11, 40, 24.5), rotation=(0, 0, R(45)))
+    bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=2.9, depth=5, location=(ox - 6.5, 36, 18.8), rotation=(0, 0, R(45)))
     obj(bpy.context.object, mat_solido("tejado", (30, 28, 40)), suave=False)
     # puente iluminado sobre un río oscuro
     caja((ox, 26, -11.5), (60, 4, 0.1), mat_solido("rio", (10, 14, 28), 0.05))
@@ -296,10 +296,10 @@ def fondo_ciudad(ox, rng):
     for k in range(23):
         esfera((ox - 25 + k * 1.9, 25.3, -7.4), 0.18, luzp, seg=8)
     # neones en edificios cercanos
-    neon = [mat_solido("neon_r", (40, 20, 30), emis=(255, 70, 120), fuerza=14), mat_solido("neon_c", (20, 30, 40), emis=(80, 220, 255), fuerza=14),
-            mat_solido("neon_m", (30, 20, 40), emis=(190, 110, 255), fuerza=14)]
+    neon = [mat_solido("neon_r", (40, 20, 30), emis=(255, 70, 120), fuerza=5), mat_solido("neon_c", (20, 30, 40), emis=(80, 220, 255), fuerza=5),
+            mat_solido("neon_m", (30, 20, 40), emis=(190, 110, 255), fuerza=5)]
     for k in range(9):
-        x = ox + rng.uniform(-14, 14); y = rng.uniform(12, 20)
+        x = ox + rng.uniform(-12, 12); y = rng.uniform(26, 34)
         caja((x, y, rng.uniform(-4, 3)), (rng.uniform(0.6, 1.6), 0.03, rng.uniform(0.12, 0.3)), neon[k % 3])
     # luz ambiental de la ciudad hacia el balcón
     l = bpy.data.lights.new("brillo_ciudad", "AREA"); l.energy = 120; l.size = 8; l.color = (0.65, 0.6, 1.0)
@@ -346,7 +346,7 @@ def calle(rng, vent):
     # cabina roja y autobús rojo de dos pisos (genéricos)
     rojo = mat_solido("rojo", (150, 18, 22), 0.35)
     caja((-3.0, 2.6, 1.25), (0.45, 0.45, 1.25), rojo)
-    caja((-3.0, 2.14, 1.25), (0.36, 0.02, 0.95), mat_solido("cabina_luz", (255, 236, 200), emis=(255, 230, 190), fuerza=2.0))
+    caja((-3.0, 2.14, 1.25), (0.36, 0.02, 0.95), mat_solido("cabina_luz", (255, 236, 200), emis=(255, 230, 190), fuerza=0.6))
     bus = vacio((-12, -1.0, 0))
     caja((0, 0, 1.45), (2.6, 0.62, 1.25), rojo, bus)
     vbus = mat_solido("bus_luz", (255, 230, 180), emis=(255, 220, 170), fuerza=3.0)
@@ -387,7 +387,7 @@ def hotel(ox, rng, vent):
     caja((ox, 3.55, 1.0), (1.6, 0.03, 0.03), baranda)
     for xx in np.arange(-1.5, 1.6, 0.25):
         caja((ox + xx, 3.55, 0.5), (0.012, 0.012, 0.5), baranda)
-    ciudad_lejana(ox, 14, 160, rng, vent)
+    ciudad_lejana(ox, 18, 150, rng, vent)
     fondo_ciudad(ox, rng)
     return cort
 
@@ -531,13 +531,13 @@ def animar(E):
     planos = [
         (0, C[1], ((X(0) + 2.3, 0.2, 0.7), (X(0), 2.2, 1.25), 32), ((X(C[1]) + 2.0, 0.35, 0.75), (X(C[1]), 2.2, 1.3), 32)),
         (C[1], C[2], ((X(C[1]) + 0.6, -3.2, 1.0), (X(C[1]), 2.2, 1.3), 38), ((X(C[2]), -2.9, 1.1), (X(C[2]), 2.3, 1.35), 38)),
-        (C[2], C[3], ((0.2, 0.6, 1.5), (1.95, 2.6, 1.05), 34), ((0.4, 0.85, 1.45), (1.95, 2.6, 1.0), 38)),
+        (C[2], C[3], ((3.6, 0.8, 1.45), (1.85, 2.55, 1.0), 34), ((3.4, 1.0, 1.4), (1.85, 2.55, 0.95), 38)),
         (C[3], C[4], ((ox + 0.4, -2.4, 1.2), (ox, 0.4, 0.85), 32), ((ox + 0.25, -2.1, 1.15), (ox, 0.4, 0.85), 34)),
-        (C[4], C[5], ((ox + 0.45, -0.75, 1.05), (ox, 0.25, 0.78), 38), ((ox + 0.4, -0.65, 1.0), (ox, 0.25, 0.76), 42)),
+        (C[4], C[5], ((ox + 0.9, -1.45, 1.3), (ox, 0.3, 0.85), 45), ((ox + 0.8, -1.3, 1.25), (ox, 0.3, 0.82), 50)),
         (C[5], C[6], ((ox + 0.3, -0.6, 1.4), (ox - 0.2, 3.3, 1.5), 32), ((ox + 0.2, 0.2, 1.4), (ox - 0.2, 3.4, 1.5), 32)),
         (C[6], C[7], ((ox + 0.6, 4.45, 1.75), (ox - 0.22, 3.3, 1.55), 35), ((ox + 0.5, 4.3, 1.7), (ox - 0.2, 3.32, 1.5), 40)),
         (C[7], C[9], ((ox, 1.0, 1.45), (ox + 0.1, 3.3, 1.35), 34), ((ox, 1.6, 1.5), (ox + 0.1, 3.3, 1.4), 38)),
-        (C[9], TOTAL, ((ox - 0.2, 1.4, 1.9), (ox - 0.2, 3.4, 1.4), 32), ((ox - 0.2, 0.2, 3.6), (ox - 0.2, 6.0, 1.0), 28)),
+        (C[9], TOTAL, ((ox - 0.2, 1.4, 1.8), (ox - 0.2, 3.4, 1.5), 32), ((ox - 0.2, 0.4, 2.6), (ox - 0.2, 8.0, 2.4), 28)),
     ]
     for t0, t1, a, b in planos:
         for t, (pos, mi, lens) in ((t0, a), (t1 - 1 / FPS, b)):

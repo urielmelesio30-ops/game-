@@ -12,3 +12,5 @@ mascote/**/_cenarios/previa/
 mascote/**/*.mp4
 mascote/**/*.wav
 salida/**/caratula.jpg
+salida/**/prueba_*.png
+salida/**/muestra_*.png

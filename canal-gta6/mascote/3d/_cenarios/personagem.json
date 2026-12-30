@@ -1,0 +1,13 @@
+{
+  "nome": "Filipe",
+  "pele": "#b98157",
+  "cabelo": { "estilo": "curto", "cor": "#141112" },
+  "barba": { "tem": true, "cor": "#121011", "estilo": "aparada" },
+  "roupa": { "cor": "#1b1b1f", "icone": { "forma": "pixels", "cor": "#e8743b", "grade": [".X.X.", ".XXX.", ".XXX.", "X...X"] } },
+  "calca": "#22252e",
+  "sapato": "#15110f",
+  "oculos": { "tem": false, "cor": "#151515" },
+  "batom": null,
+  "ombros": 1.0,
+  "voz": "1gxJ3bRNvnNkF8DAb6Fp"
+}

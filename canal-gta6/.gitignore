@@ -1,0 +1,17 @@
+salida/**/*.mp4
+salida/**/*_preview*
+salida/**/*.wav
+.cache_voz/
+__pycache__/
+
+# fotogramas intermedios del render 3D
+salida/**/frames/
+mascote/prontos/
+mascote/**/previa/
+mascote/**/_cenarios/previa/
+mascote/**/*.mp4
+mascote/**/*.wav
+salida/**/caratula.jpg
+salida/**/prueba_*.png
+salida/**/muestra_*.png
+perfil/_vista_*.png
